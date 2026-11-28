@@ -83,11 +83,16 @@ export function exploreView() {
     ["fx", "spark", "#/fx", fxTotal],
     ["marketing", "bolt", "#/marketing", 96],
     ["layers", "layers", "#/layers", null],
+    ["photocraft", "edit", "/photocraft/", null],
     ["apps", "layers", "#/apps", apps.length], ["library", "film", "#/library", null], ["vram", "chip", "#/vram", null],
-  ].map(([key, ic, hash, n]) => el("a", { class: "tile6", href: hash },
+  ].map(([key, ic, hash, n]) => el("a", {
+    class: "tile6",
+    href: hash,
+    ...(key === "photocraft" ? { target: "_blank", rel: "noopener" } : {}),
+  },
     el("span", { class: "ic" }, icon(ic)),
-    el("span", { class: "t" }, key === "fx" ? "Fuobe FX (62)" : key === "marketing" ? "Marketing & Kinetic" : key === "layers" ? "Layers Studio RGBA" : t(`tile.${key}.t`), n ? el("span", { class: "tag ghost" }, t("explore.apps", { n })) : null),
-    el("p", {}, key === "fx" ? "62 strumenti VFX in 5 fasi: Replace, Clean Plates, Finish, Look, Camera & 3D." : key === "marketing" ? "Product Shot, Ads, Posters, Marketplace, UGC Hooks & 18 scene Kinetic Motion." : key === "layers" ? "Scomposizione AI in livelli RGBA + compositore interattivo PNG." : t(`tile.${key}.d`))));
+    el("span", { class: "t" }, key === "fx" ? "Fuobe FX (62)" : key === "marketing" ? "Marketing & Kinetic" : key === "layers" ? "Layers Studio RGBA" : key === "photocraft" ? "PhotoCraft" : t(`tile.${key}.t`), n ? el("span", { class: "tag ghost" }, t("explore.apps", { n })) : null),
+    el("p", {}, key === "fx" ? "62 strumenti VFX in 5 fasi: Replace, Clean Plates, Finish, Look, Camera & 3D." : key === "marketing" ? "Product Shot, Ads, Posters, Marketplace, UGC Hooks & 18 scene Kinetic Motion." : key === "layers" ? "Scomposizione AI in livelli RGBA + compositore interattivo PNG." : key === "photocraft" ? "Fotoritocco professionale in Rust/WebAssembly: livelli, maschere, curve, filtri e PSD nativo." : t(`tile.${key}.d`))));
 
   const grid = el("div");
   if (withEx.length) masonry(grid, withEx.map((a) => exampleTile(a, withEx)), { min: 250 });
@@ -350,42 +355,9 @@ export function libraryView() {
     if (ev.detail?.runId) tryOpenGalleryViewer(ev.detail.runId);
   };
   window.addEventListener("wox:select-viewer-item", onSelectViewerItem);
-  const editorBtn = el("button", {
-    class: `btn ghost ve-lib-btn ${isVideoEditorOpen() ? "active" : ""}`,
-    type: "button",
-    style: { display: "inline-flex", gap: "8px", alignItems: "center" },
-    title: "Apri o chiudi l'Editor Video Timeline",
-    onclick: () => toggleVideoEditor()
-  }, icon(isVideoEditorOpen() ? "x" : "film"), isVideoEditorOpen() ? "Chiudi Editor Video" : "Apri Editor Video");
-
-  const actionforgeBtn = el("button", {
-    class: `btn ghost af-lib-btn ${isActionForgeOpen() ? "active" : ""}`,
-    type: "button",
-    style: { display: "inline-flex", gap: "8px", alignItems: "center" },
-    title: "Apri o chiudi ActionForge 3D Studio (Rigging & Animazioni)",
-    onclick: () => toggleActionForge()
-  }, el("span", { style: { fontSize: "14px", lineHeight: "1" } }, "🦴"), isActionForgeOpen() ? "Chiudi ActionForge" : "Apri ActionForge");
-
-  const onEditorToggle = (ev) => {
-    const open = ev.detail?.open;
-    editorBtn.replaceChildren(icon(open ? "x" : "film"), open ? "Chiudi Editor Video" : "Apri Editor Video");
-    editorBtn.classList.toggle("active", Boolean(open));
-  };
-  window.addEventListener("wox:video-editor-toggle", onEditorToggle);
-
-  const onActionForgeToggle = (ev) => {
-    const open = ev.detail?.open;
-    actionforgeBtn.replaceChildren(el("span", { style: { fontSize: "14px", lineHeight: "1" } }, "🦴"), open ? "Chiudi ActionForge" : "Apri ActionForge");
-    actionforgeBtn.classList.toggle("active", Boolean(open));
-  };
-  window.addEventListener("wox:actionforge-toggle", onActionForgeToggle);
 
   const node = el("div", { class: "page" },
-    el("div", { class: "sec-head", style: { marginTop: "6px" } },
-      el("div", {}, el("h2", { class: "display", style: { fontSize: "34px" } }, t("lib.title")), el("p", {}, t("lib.sub"))),
-      el("div", { style: { display: "flex", gap: "8px", alignItems: "center" } }, actionforgeBtn, editorBtn)
-    ),
-    el("div", { style: { display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap", marginBottom: "14px" } }, tabs, filter),
+    el("div", { style: { display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap", marginTop: "6px", marginBottom: "14px" } }, tabs, filter),
     body);
   return {
     node,
@@ -394,8 +366,6 @@ export function libraryView() {
       disposeFeed?.();
       off();
       offFlags();
-      window.removeEventListener("wox:video-editor-toggle", onEditorToggle);
-      window.removeEventListener("wox:actionforge-toggle", onActionForgeToggle);
       window.removeEventListener("wox:select-viewer-item", onSelectViewerItem);
     }
   };

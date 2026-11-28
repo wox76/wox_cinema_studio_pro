@@ -115,6 +115,7 @@ echo.
 echo ========================================================================
 echo    WOX CINEMA STUDIO PRO E' OPERATIVO!
 echo    Studio UI:     http://127.0.0.1:3000
+echo    PhotoCraft AI: http://127.0.0.1:3000/photocraft/
 echo    Video Studio:  http://127.0.0.1:3000/editor/
 echo    ComfyUI:       http://127.0.0.1:8188
 echo    Wonderfull PC: http://127.0.0.1:3000/wonderfull

@@ -23,7 +23,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { createReadStream, existsSync, readFileSync, statSync, openSync, readSync, closeSync, readdirSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { extname, join, normalize } from "node:path";
+import { extname, join, normalize, basename, resolve } from "node:path";
 import { homedir, tmpdir } from "node:os";
 import { loadRegistry, repoRoot, isFileInput, type App } from "./registry.ts";
 import { explainSubmitError, InputError, resolveValues, Runner, type Values } from "./runner.ts";
@@ -52,6 +52,22 @@ import { DOOR_HTML, Guard } from "./guard.ts";
 import { thermalGuard } from "./thermal.ts";
 import { InstallerManager, type ModelDef } from "./installer.ts";
 import { TunnelManager } from "./tunnel.ts";
+import {
+  getFileManagerPlaces,
+  listDirectory,
+  makeDirectory,
+  renameEntry,
+  deleteEntries,
+  pasteEntries,
+} from "./file_manager.ts";
+import { getPxcStatus, launchPxcSession } from "./photocraft_pxc.ts";
+import {
+  getPhotoCraftAiStatus,
+  startPhotoCraftAiJob,
+  getPhotoCraftAiJob,
+  cancelPhotoCraftAiJob,
+  photoCraftAiFilePath,
+} from "./photocraft_ai.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -189,6 +205,7 @@ const MIME: Record<string, string> = {
   ".mp3": "audio/mpeg", ".wav": "audio/wav", ".flac": "audio/flac", ".ogg": "audio/ogg", ".m4a": "audio/mp4",
   ".glb": "model/gltf-binary", ".gltf": "model/gltf+json", ".ply": "application/octet-stream", ".spz": "model/x-spz", ".obj": "text/plain", ".fbx": "application/octet-stream", ".bin": "application/octet-stream",
   ".wasm": "application/wasm", ".tflite": "application/octet-stream", ".task": "application/octet-stream",
+  ".ttf": "font/ttf", ".otf": "font/otf", ".ttc": "font/collection", ".ico": "image/x-icon", ".psd": "image/vnd.adobe.photoshop", ".psb": "image/vnd.adobe.photoshop",
 };
 
 function withAssetVersion(relPath: unknown): unknown {
@@ -899,6 +916,50 @@ const server = createServer(async (req, res) => {
           return send(res, 200, plan);
         }
       }
+      if (area === "photocraft" && id === "ai") {
+        if (req.method === "GET" && sub === "status") {
+          return send(res, 200, await getPhotoCraftAiStatus());
+        }
+        if (req.method === "POST" && sub === "run") {
+          const body = await (await toRequest(req)).json().catch(() => null) as Record<string, any> | null;
+          if (!body) return send(res, 400, { error: "Payload JSON mancante." });
+          const job = await startPhotoCraftAiJob(root, outDir, body as any);
+          return send(res, 202, job);
+        }
+        if (req.method === "GET" && sub === "jobs" && arg) {
+          const job = getPhotoCraftAiJob(arg);
+          return job ? send(res, 200, job) : send(res, 404, { error: "job non trovato" });
+        }
+        if (req.method === "POST" && sub === "cancel" && arg) {
+          const ok = await cancelPhotoCraftAiJob(arg);
+          return send(res, 200, { ok });
+        }
+        if ((req.method === "GET" || req.method === "HEAD") && sub === "files" && arg) {
+          const fp = photoCraftAiFilePath(outDir, arg);
+          return fp ? sendFile(req, res, fp, "public, max-age=3600") : send(res, 404, { error: "file non trovato" });
+        }
+      }
+      if (area === "photocraft" && id === "pxc") {
+        if (req.method === "GET" && sub === "status") {
+          return send(res, 200, await getPxcStatus(root));
+        }
+        if (req.method === "POST" && sub === "launch") {
+          const body = await (await toRequest(req)).json().catch(() => null) as {
+            filePath?: string;
+            imageUrl?: string;
+            fileName?: string;
+          } | null;
+          const serverOrigin = `http://127.0.0.1:${port}`;
+          const result = await launchPxcSession(root, {
+            filePath: body?.filePath,
+            imageUrl: body?.imageUrl,
+            fileName: body?.fileName,
+            outDir,
+            serverOrigin,
+          });
+          return send(res, 200, result);
+        }
+      }
       if (area === "code") {
         if (req.method === "GET" && id === "status") {
           return send(res, 200, await getWoxCodeStatus());
@@ -983,6 +1044,76 @@ const server = createServer(async (req, res) => {
           return stopped ? send(res, 200, stopped) : send(res, 404, { error: "chat not found" });
         }
       }
+      if (area === "fs") {
+        if (guard.hosted) return send(res, 403, { error: "File Manager disabilitato in modalità hosted" });
+        const protectedRoots = [outDir, root];
+        if (req.method === "GET" && id === "places") {
+          return send(res, 200, getFileManagerPlaces({ woxOutDir: outDir, comfyDir: installer.detectComfyDir() }));
+        }
+        if (req.method === "GET" && id === "list") {
+          const places = getFileManagerPlaces({ woxOutDir: outDir, comfyDir: installer.detectComfyDir() });
+          const reqPath = url.searchParams.get("path") || places.defaultDir;
+          const showHidden = url.searchParams.get("showHidden") === "1";
+          try {
+            return send(res, 200, listDirectory(reqPath, showHidden));
+          } catch (err) {
+            return send(res, 400, { error: (err as Error).message });
+          }
+        }
+        if (req.method === "GET" && id === "file") {
+          const reqPath = url.searchParams.get("path") || "";
+          const abs = reqPath ? resolve(reqPath) : "";
+          if (!abs || !existsSync(abs) || statSync(abs).isDirectory()) {
+            return send(res, 404, { error: "file non trovato" });
+          }
+          if (url.searchParams.get("download") === "1") {
+            const st = statSync(abs);
+            const fname = basename(abs).replace(/"/g, "");
+            res.writeHead(200, {
+              "content-type": MIME[extname(abs).toLowerCase()] ?? "application/octet-stream",
+              "content-length": st.size,
+              "content-disposition": `attachment; filename="${fname}"`,
+              "cache-control": "no-store",
+            });
+            return createReadStream(abs).pipe(res);
+          }
+          return sendFile(req, res, abs);
+        }
+        if (req.method === "POST" && id === "mkdir") {
+          const body = await (await toRequest(req)).json().catch(() => null) as { parent?: string; name?: string } | null;
+          try {
+            return send(res, 200, makeDirectory(String(body?.parent || ""), String(body?.name || "")));
+          } catch (err) {
+            return send(res, 400, { error: (err as Error).message });
+          }
+        }
+        if (req.method === "POST" && id === "rename") {
+          const body = await (await toRequest(req)).json().catch(() => null) as { path?: string; newName?: string } | null;
+          try {
+            return send(res, 200, renameEntry(String(body?.path || ""), String(body?.newName || ""), protectedRoots));
+          } catch (err) {
+            return send(res, 400, { error: (err as Error).message });
+          }
+        }
+        if (req.method === "POST" && id === "delete") {
+          const body = await (await toRequest(req)).json().catch(() => null) as { paths?: string[] } | null;
+          try {
+            const list = Array.isArray(body?.paths) ? body.paths : [];
+            return send(res, 200, deleteEntries(list, protectedRoots));
+          } catch (err) {
+            return send(res, 400, { error: (err as Error).message });
+          }
+        }
+        if (req.method === "POST" && id === "copy") {
+          const body = await (await toRequest(req)).json().catch(() => null) as { sources?: string[]; destDir?: string; cut?: boolean } | null;
+          try {
+            const sources = Array.isArray(body?.sources) ? body.sources : [];
+            return send(res, 200, pasteEntries(sources, String(body?.destDir || ""), Boolean(body?.cut), protectedRoots));
+          } catch (err) {
+            return send(res, 400, { error: (err as Error).message });
+          }
+        }
+      }
       if (req.method === "GET" && area === "jobs" && parts.length === 3) {
         return send(res, 200, await jobView(id));
       }
@@ -1004,6 +1135,21 @@ const server = createServer(async (req, res) => {
     if (url.pathname.startsWith("/app/") || url.pathname === "/apps") {
       res.writeHead(302, { Location: `/#${url.pathname}` });
       return res.end();
+    }
+    if (url.pathname === "/photocraft" || url.pathname.startsWith("/photocraft/")) {
+      if (url.pathname === "/photocraft") {
+        res.writeHead(302, { Location: `/photocraft/${url.search}` });
+        return res.end();
+      }
+      const pcWebRoot = join(root, "web", "photocraft");
+      const sub = normalize(decodeURIComponent(url.pathname.slice("/photocraft/".length)) || "index.html").replace(/^(\.\.[/\\])+/, "");
+      let pcFile = join(pcWebRoot, sub);
+      if (existsSync(pcFile) && statSync(pcFile).isDirectory()) pcFile = join(pcFile, "index.html");
+      if (pcFile.startsWith(pcWebRoot) && existsSync(pcFile) && statSync(pcFile).isFile()) {
+        const isImmutable = /\.part-[a-z]+$|\.wasm$|-[0-9a-f]{12,}\.js$|^app\/photocraft-web\.js$|^app\/snippets\//i.test(sub);
+        return sendFile(req, res, pcFile, isImmutable ? "public, max-age=31536000, immutable" : "no-store, no-cache, must-revalidate");
+      }
+      return send(res, 404, { error: "not found" });
     }
     if (url.pathname === "/playcanvas" || url.pathname.startsWith("/playcanvas/")) {
       if (url.pathname === "/playcanvas") {

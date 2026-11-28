@@ -1,0 +1,124 @@
+{
+  "pack": "photocraft-ai",
+  "apps": [
+    "photocraft"
+  ],
+  "download_gb": 36.38,
+  "needs_hf_token": false,
+  "custom_nodes": [],
+  "models": [
+    {
+      "repo": "Comfy-Org/Qwen-Image-2.1",
+      "file": "diffusion_models/qwen_image_2.1_int8_convrot.safetensors",
+      "dir": "diffusion_models",
+      "gb": 6.76,
+      "name": "qwen_image_2.1_int8_convrot.safetensors",
+      "gated": false,
+      "license": "Qwen Research License",
+      "used_by": [
+        "photocraft"
+      ]
+    },
+    {
+      "repo": "Comfy-Org/Qwen-Image-2.1",
+      "file": "text_encoders/qwen3vl_8b_int8_convrot.safetensors",
+      "dir": "text_encoders",
+      "gb": 8.71,
+      "name": "qwen3vl_8b_int8_convrot.safetensors",
+      "gated": false,
+      "license": "Qwen Research License",
+      "used_by": [
+        "photocraft"
+      ]
+    },
+    {
+      "repo": "Comfy-Org/Qwen-Image-2.1",
+      "file": "vae/qwen_image_2.1_vae_bf16.safetensors",
+      "dir": "vae",
+      "gb": 0.63,
+      "name": "qwen_image_2.1_vae_bf16.safetensors",
+      "gated": false,
+      "license": "Qwen Research License",
+      "used_by": [
+        "photocraft"
+      ]
+    },
+    {
+      "repo": "Comfy-Org/Qwen-Image-2.1",
+      "file": "loras/qwen_image_2.1_turbo_lora_avg_rank_178_bf16.safetensors",
+      "dir": "loras/qwen",
+      "gb": 0.85,
+      "name": "qwen_image_2.1_turbo_lora_avg_rank_178_bf16.safetensors",
+      "gated": false,
+      "license": "Qwen Research License",
+      "used_by": [
+        "photocraft"
+      ]
+    },
+    {
+      "repo": "madebyollin/taesd",
+      "file": "taeqi2_1_decoder.pth",
+      "dir": "vae_approx",
+      "gb": 0.01,
+      "name": "taeqi2_1_decoder.pth",
+      "gated": false,
+      "license": "MIT",
+      "directUrl": "https://raw.githubusercontent.com/madebyollin/taesd/main/taeqi2_1_decoder.pth",
+      "used_by": [
+        "photocraft"
+      ]
+    },
+    {
+      "repo": "Comfy-Org/Krea-2",
+      "file": "diffusion_models/krea2_turbo_int8_convrot.safetensors",
+      "dir": "diffusion_models",
+      "gb": 13.49,
+      "name": "krea2_turbo_int8_convrot.safetensors",
+      "gated": false,
+      "license": "Krea 2 Community License",
+      "used_by": [
+        "photocraft",
+        "cinema-studio"
+      ]
+    },
+    {
+      "repo": "Comfy-Org/Krea-2",
+      "file": "text_encoders/qwen3vl_4b_fp8_scaled.safetensors",
+      "dir": "text_encoders",
+      "gb": 5.24,
+      "name": "qwen3vl_4b_fp8_scaled.safetensors",
+      "gated": false,
+      "license": "Krea 2 Community License",
+      "used_by": [
+        "photocraft",
+        "cinema-studio"
+      ]
+    },
+    {
+      "repo": "Comfy-Org/Krea-2",
+      "file": "vae/qwen_image_vae.safetensors",
+      "dir": "vae",
+      "gb": 0.25,
+      "name": "qwen_image_vae.safetensors",
+      "gated": false,
+      "license": "Krea 2 Community License",
+      "used_by": [
+        "photocraft",
+        "cinema-studio"
+      ]
+    },
+    {
+      "repo": "Comfy-Org/BiRefNet",
+      "file": "background_removal/birefnet.safetensors",
+      "dir": "background_removal",
+      "gb": 0.44,
+      "name": "birefnet.safetensors",
+      "gated": false,
+      "license": "MIT",
+      "used_by": [
+        "photocraft",
+        "remove-bg"
+      ]
+    }
+  ]
+}

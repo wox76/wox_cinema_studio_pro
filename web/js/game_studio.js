@@ -1,6 +1,7 @@
 // Wox 3D Game Studio (#/game)
 // Interfaccia coerente con la creazione Immagini/Video: pannello controlli a sinistra, stage interattivo e cronologia a destra.
 import { el, icon, api, toast } from "./util.js";
+import { isOsEmbedded } from "./os_bus.js";
 import * as THREE from "./vendor/three.module.min.js";
 import { GLTFLoader } from "./vendor/GLTFLoader.js";
 import { OrbitControls } from "./vendor/OrbitControls.js";
@@ -254,14 +255,16 @@ function injectStyles() {
 }
 
 export function gameStudioView() {
+  const embedded = isOsEmbedded();
+  const frameHeight = embedded ? "100vh" : "calc(100vh - 88px)";
   const iframe = el("iframe", {
     src: "/playcanvas/index.html",
     title: "WOX Engine",
     allow: "fullscreen; gamepad; xr-spatial-tracking; clipboard-read; clipboard-write",
     style: {
       width: "100%",
-      height: "calc(100vh - 88px)",
-      minHeight: "640px",
+      height: embedded ? "100%" : frameHeight,
+      minHeight: embedded ? "0" : "640px",
       border: "0",
       display: "block",
       background: "#141a1c",
@@ -271,7 +274,7 @@ export function gameStudioView() {
   const wrap = el("div", {
     style: {
       width: "100%",
-      height: "calc(100vh - 88px)",
+      height: frameHeight,
       overflow: "hidden",
       background: "#141a1c",
     },

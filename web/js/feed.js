@@ -5,7 +5,9 @@ import { t, ago } from "./i18n.js";
 import { byId, promptInput } from "./catalog.js";
 import { entryItem, thumb, downloadName } from "./media.js";
 import { sendToVideoEditor } from "./video_editor.js";
+import { sendToPhotoCraft } from "./photocraft.js";
 import { resolveGlbUrl, sendToActionForge } from "./actionforge.js";
+import { isOsEmbedded, osBus } from "./os_bus.js";
 
 const TERMINAL = new Set(["succeeded", "failed", "canceled", "expired", "lost"]);
 export const isDone = (e) => TERMINAL.has(e.status);
@@ -54,6 +56,7 @@ class Feed {
     this.entries.set(entry.id, entry);
     this.emit();
     this.schedule();
+    if (isOsEmbedded()) osBus.send({ type: "wox:task-updated", runId: entry.id, appId });
     return entry;
   }
   async upload(file) {
@@ -71,6 +74,7 @@ class Feed {
   }
   async cancel(id) {
     await api(`/api/history/${id}/cancel`, { method: "POST" });
+    if (isOsEmbedded()) osBus.send({ type: "wox:task-updated", runId: id });
     this.poll();
   }
 }
@@ -194,6 +198,8 @@ function doneCard(e, list) {
             onclick: (ev) => { ev.stopPropagation(); hooks.edit(item); } }, icon("edit")) : null,
           item.type !== "audio" && hooks.useIn ? el("button", { class: "mini", type: "button", title: t("act.usein"), "aria-label": t("act.usein"),
             onclick: (ev) => { ev.stopPropagation(); hooks.useIn(ev.currentTarget, item); } }, icon("send")) : null,
+          item.type === "image" ? el("button", { class: "mini", type: "button", title: "Apri in PhotoCraft (Fotoritocco)", "aria-label": "PhotoCraft",
+            onclick: stop(() => sendToPhotoCraft(item)) }, "🎨") : null,
           el("button", { class: "mini", type: "button", title: "Invia all'Editor Video (Timeline)", "aria-label": "Video Editor",
             onclick: stop(() => sendToVideoEditor(item)) }, icon("film")),
           el("button", { class: "mini", type: "button", title: t("act.compare"), "aria-label": t("act.compare"), onclick: stop(() => hooks.compare?.(item)) }, icon("compare")),

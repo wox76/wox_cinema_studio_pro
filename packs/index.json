@@ -161,6 +161,13 @@
     "download_gb": 54.44,
     "needs_hf_token": false
   },
+  "photocraft-ai": {
+    "apps": [
+      "photocraft"
+    ],
+    "download_gb": 36.38,
+    "needs_hf_token": false
+  },
   "upscale": {
     "apps": [
       "depth-map",

@@ -1,0 +1,955 @@
+/* Integrated PxC AI Studio panel inside WoxOS PhotoCraft — High-legibility Pro UI */
+@font-face {
+  font-family: "WoxInter";
+  src: url("/fonts/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+#photocraft_shell {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #14151a;
+}
+
+#photocraft_stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #222328;
+}
+
+#photocraft_canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#wox_pxc_toggle_wrap {
+  position: fixed;
+  top: 6px;
+  right: 12px;
+  z-index: 10020;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#wox_pxc_toggle_btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(167, 139, 250, 0.65);
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  color: #ffffff;
+  font: 700 13px/1 "WoxInter", system-ui, -apple-system, sans-serif;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.45);
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+}
+
+#wox_pxc_toggle_btn:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(124, 58, 237, 0.6);
+}
+
+.pxc-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #94a3b8;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.pxc-dot.online {
+  background: #4ade80;
+  box-shadow: 0 0 8px #4ade80;
+}
+
+.pxc-dot.busy {
+  background: #e8ff5a;
+  box-shadow: 0 0 10px #e8ff5a;
+}
+
+#wox_pxc_drawer,
+#wox_pxc_drawer *,
+#wox_pxc_drawer *::before,
+#wox_pxc_drawer *::after {
+  box-sizing: border-box;
+}
+
+/* Docked right-hand PxC AI Studio drawer — spacious & ultra-readable */
+#wox_pxc_drawer {
+  width: 468px;
+  min-width: 420px;
+  max-width: 48vw;
+  height: 100%;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #161822 0%, #11131b 100%);
+  color: #f1f5f9;
+  border-left: 1px solid rgba(148, 163, 184, 0.18);
+  font: 400 14px/1.45 "WoxInter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  z-index: 10010;
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.5);
+  user-select: none;
+}
+
+#wox_pxc_drawer.collapsed {
+  display: none;
+}
+
+.pxc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 16px;
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.16), rgba(124, 58, 237, 0.16));
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.pxc-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+}
+
+.pxc-brand-badge {
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  color: #ffffff;
+  padding: 4px 9px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 2px 10px rgba(99, 102, 241, 0.45);
+}
+
+.pxc-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.pxc-icon-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f1f5f9;
+  border-radius: 8px;
+  padding: 5px 10px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background 0.12s ease;
+}
+
+.pxc-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.pxc-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 14px 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.pxc-body::-webkit-scrollbar {
+  width: 7px;
+}
+.pxc-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.pxc-body::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 999px;
+}
+
+.pxc-modes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.pxc-mode-btn {
+  padding: 9px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(30, 34, 46, 0.85);
+  color: #cbd5e1;
+  font: 600 12.5px/1.2 "WoxInter", system-ui, sans-serif;
+  cursor: pointer;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.14s, border-color 0.14s, transform 0.12s, box-shadow 0.14s;
+}
+
+.pxc-mode-btn:hover {
+  background: rgba(51, 58, 78, 0.95);
+  color: #ffffff;
+  border-color: rgba(129, 140, 248, 0.45);
+}
+
+.pxc-mode-btn.active {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.48), rgba(124, 58, 237, 0.48));
+  border-color: #818cf8;
+  color: #ffffff;
+  box-shadow: 0 3px 14px rgba(99, 102, 241, 0.35);
+}
+
+.pxc-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pxc-row.between {
+  justify-content: space-between;
+}
+
+.pxc-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #cbd5e1;
+  letter-spacing: 0.01em;
+}
+
+.pxc-select,
+.pxc-input,
+.pxc-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: #0b0d13;
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 10px;
+  padding: 9px 12px;
+  font: 500 14px/1.4 "WoxInter", system-ui, sans-serif;
+  outline: none;
+  transition: border-color 0.14s, box-shadow 0.14s;
+}
+
+.pxc-select:focus,
+.pxc-input:focus,
+.pxc-textarea:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.2);
+}
+
+.pxc-textarea {
+  min-height: 92px;
+  resize: vertical;
+  line-height: 1.48;
+  user-select: text;
+}
+
+.pxc-textarea::placeholder {
+  color: #64748b;
+}
+
+/* Source & Mask Editor card */
+.pxc-canvas-card {
+  background: rgba(15, 18, 27, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 12px;
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+}
+
+.pxc-src-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.pxc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: #1e2330;
+  color: #f1f5f9;
+  font: 600 12.5px/1.1 "WoxInter", system-ui, sans-serif;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, transform 0.12s;
+}
+
+.pxc-btn:hover {
+  background: #2b3245;
+  border-color: rgba(165, 180, 252, 0.45);
+}
+
+.pxc-btn.active {
+  background: rgba(99, 102, 241, 0.38);
+  border-color: #818cf8;
+  color: #ffffff;
+}
+
+.pxc-btn.primary {
+  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 55%, #9333ea 100%);
+  border: 1px solid rgba(196, 181, 253, 0.55);
+  color: #ffffff;
+  padding: 12px 16px;
+  border-radius: 11px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  width: 100%;
+  box-shadow: 0 6px 20px rgba(109, 40, 217, 0.45);
+}
+
+.pxc-btn.primary:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(124, 58, 237, 0.6);
+}
+
+.pxc-btn.primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.pxc-btn.danger {
+  background: rgba(220, 38, 38, 0.28);
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #fee2e2;
+  padding: 10px 14px;
+  font-size: 13.5px;
+}
+
+.pxc-mask-stage {
+  position: relative;
+  width: 100%;
+  min-height: 205px;
+  max-height: 310px;
+  background: repeating-conic-gradient(#1f2230 0% 25%, #151822 0% 50%) 50% / 16px 16px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: crosshair;
+}
+
+.pxc-mask-stage.empty {
+  cursor: pointer;
+  padding: 24px 16px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.pxc-mask-wrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  max-height: 306px;
+  line-height: 0;
+}
+
+.pxc-mask-wrap canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 306px;
+  object-fit: contain;
+}
+
+#pxc_overlay_canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.pxc-mask-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.pxc-mask-tools input[type="range"] {
+  width: 86px;
+  accent-color: #818cf8;
+  cursor: pointer;
+}
+
+.pxc-hint {
+  font-size: 12.5px;
+  color: #cbd5e1;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.12), rgba(139, 92, 246, 0.12));
+  border: 1px solid rgba(129, 140, 248, 0.28);
+  border-radius: 9px;
+  padding: 9px 11px;
+  line-height: 1.42;
+}
+
+.pxc-expand-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+}
+
+.pxc-expand-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.pxc-prog-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: rgba(30, 35, 54, 0.95);
+  border: 1px solid rgba(129, 140, 248, 0.4);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pxc-prog-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.pxc-prog-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #3b82f6, #a855f7, #e8ff5a);
+  transition: width 0.2s ease;
+}
+
+.pxc-result-box {
+  background: rgba(15, 18, 27, 0.95);
+  border: 1px solid rgba(74, 222, 128, 0.45);
+  border-radius: 12px;
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  box-shadow: 0 4px 18px rgba(16, 185, 129, 0.14);
+}
+
+.pxc-result-img {
+  width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: repeating-conic-gradient(#1f2230 0% 25%, #151822 0% 50%) 50% / 16px 16px;
+}
+
+.pxc-err {
+  color: #fecaca;
+  background: rgba(220, 38, 38, 0.18);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+  border-radius: 9px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.42;
+  white-space: pre-wrap;
+}
+
+.pxc-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.pxc-check input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: #818cf8;
+}
+
+/* Compact active PhotoCraft document bar */
+.pxc-doc-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(15, 18, 27, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.pxc-doc-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #e2e8f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pxc-mask-action-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* Full-stage precision mask overlay directly over PhotoCraft stage */
+.pxc-stage-mask-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  background: rgba(12, 14, 20, 0.92);
+  backdrop-filter: blur(6px);
+  font-family: "WoxInter", system-ui, -apple-system, sans-serif;
+}
+
+.pxc-stage-mask-header {
+  display: flex;
+  flex-direction: column;
+  background: #151822;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.pxc-stage-mask-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  background: #171a24;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.pxc-stage-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  background: #12151e;
+}
+
+.pxc-stage-mask-bar .pxc-btn,
+.pxc-stage-subbar .pxc-btn {
+  padding: 5px 9px;
+  font-size: 12px;
+}
+
+.pxc-stage-mask-bar .pxc-btn:disabled,
+.pxc-stage-subbar .pxc-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.pxc-btn.confirm-sel {
+  background: linear-gradient(135deg, #16a34a, #059669);
+  border-color: rgba(134, 239, 172, 0.55);
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.pxc-btn.confirm-sel:hover {
+  filter: brightness(1.1);
+}
+
+.pxc-stage-sep {
+  width: 1px;
+  height: 18px;
+  background: rgba(148, 163, 184, 0.22);
+  margin: 0 2px;
+}
+
+.pxc-stage-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.pxc-stage-check input {
+  accent-color: #818cf8;
+  cursor: pointer;
+}
+
+.pxc-stage-subbar input[type="range"] {
+  width: 78px;
+  accent-color: #818cf8;
+  cursor: pointer;
+}
+
+.pxc-doc-version {
+  font-size: 11px;
+  font-weight: 800;
+  color: #a5b4fc;
+  background: rgba(99, 102, 241, 0.2);
+  border: 1px solid rgba(129, 140, 248, 0.35);
+  border-radius: 6px;
+  padding: 2px 6px;
+  flex-shrink: 0;
+}
+
+.pxc-toast {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #bbf7d0;
+  background: rgba(22, 163, 74, 0.16);
+  border: 1px solid rgba(74, 222, 128, 0.38);
+  border-radius: 9px;
+  padding: 8px 11px;
+  display: none;
+}
+
+.pxc-stage-canvas-area {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  overflow: hidden;
+}
+
+.pxc-stage-canvas-wrap {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: crosshair;
+}
+
+#pxc_stage_paint_canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.pxc-stage-brush-size {
+  font-size: 12px;
+  font-weight: 700;
+  color: #a5b4fc;
+  min-width: 38px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.pxc-stage-hint {
+  font-size: 11.5px;
+  color: #94a3b8;
+  padding: 6px 14px;
+  background: rgba(15, 18, 27, 0.94);
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Native-style floating Draw Selection tool chip on PhotoCraft stage */
+#pxc_draw_sel_dock {
+  position: absolute;
+  left: 48px;
+  bottom: 34px;
+  z-index: 45;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 10px;
+  background: rgba(24, 27, 36, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(8px);
+  font-family: "WoxInter", system-ui, sans-serif;
+}
+
+#pxc_draw_sel_dock.is-home {
+  left: calc(50% + 102px);
+  top: calc(50% + 146px);
+  bottom: auto;
+  transform: translateX(-50%);
+  width: min(540px, calc(100% - 248px));
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+#pxc_draw_sel_dock.is-home .pxc-dock-home-card {
+  width: 100%;
+  min-height: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px 20px;
+  border-radius: 10px;
+  background: #282828;
+  border: 1px solid #1e1e1e;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  color: #9b9b9b;
+  font: 500 14px/1.35 "WoxInter", system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+#pxc_draw_sel_dock.is-home .pxc-dock-home-card:hover {
+  background: #2f2f33;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e5e7eb;
+}
+
+#pxc_draw_sel_dock.is-home .pxc-dock-home-card svg {
+  opacity: 0.78;
+  transition: opacity 0.14s ease;
+}
+
+#pxc_draw_sel_dock.is-home .pxc-dock-home-card:hover svg {
+  opacity: 1;
+}
+
+#pxc_draw_sel_dock.has-selection {
+  border-color: rgba(129, 140, 248, 0.72);
+  background: rgba(30, 32, 54, 0.94);
+  box-shadow: 0 8px 26px rgba(99, 102, 241, 0.3);
+}
+
+#pxc_draw_sel_dock .pxc-dock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: #232736;
+  color: #f8fafc;
+  font: 700 12.5px/1.1 "WoxInter", system-ui, sans-serif;
+  cursor: pointer;
+  transition: background 0.14s, border-color 0.14s, transform 0.12s;
+}
+
+#pxc_draw_sel_dock .pxc-dock-btn:hover {
+  background: #313850;
+  border-color: #818cf8;
+  transform: translateY(-1px);
+}
+
+#pxc_draw_sel_dock .pxc-dock-btn.primary {
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  border-color: rgba(196, 181, 253, 0.55);
+  color: #ffffff;
+}
+
+#pxc_draw_sel_dock .pxc-dock-badge {
+  font-size: 12px;
+  font-weight: 700;
+  color: #c7d2fe;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+/* WoxOS Library Image Picker modal directly over PhotoCraft stage */
+.pxc-lib-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 85;
+  display: flex;
+  flex-direction: column;
+  background: rgba(11, 13, 20, 0.94);
+  backdrop-filter: blur(8px);
+  font-family: "WoxInter", system-ui, -apple-system, sans-serif;
+  color: #f8fafc;
+}
+
+.pxc-lib-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: #151822;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.pxc-lib-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.pxc-lib-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: #a5b4fc;
+  background: rgba(99, 102, 241, 0.18);
+  border: 1px solid rgba(129, 140, 248, 0.35);
+  border-radius: 999px;
+  padding: 2px 9px;
+  white-space: nowrap;
+}
+
+.pxc-lib-search {
+  flex: 1 1 180px;
+  max-width: 340px;
+  margin-left: auto;
+  background: #0b0d13;
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 9px;
+  padding: 7px 11px;
+  font: 500 13px/1.2 "WoxInter", system-ui, sans-serif;
+  outline: none;
+}
+
+.pxc-lib-search:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.2);
+}
+
+.pxc-lib-grid {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  padding: 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  grid-auto-rows: max-content;
+  gap: 12px;
+  align-content: start;
+}
+
+.pxc-lib-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: #171b27;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 11px;
+  overflow: hidden;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+}
+
+.pxc-lib-card:hover {
+  transform: translateY(-2px);
+  border-color: #818cf8;
+  box-shadow: 0 10px 26px rgba(99, 102, 241, 0.28);
+}
+
+.pxc-lib-thumb-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: repeating-conic-gradient(#1f2230 0% 25%, #151822 0% 50%) 50% / 14px 14px;
+  overflow: hidden;
+}
+
+.pxc-lib-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.pxc-lib-app-tag {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(11, 13, 20, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  color: #e2e8f0;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.pxc-lib-meta {
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pxc-lib-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f1f5f9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pxc-lib-date {
+  font-size: 11px;
+  color: #94a3b8;
+}
+
+.pxc-lib-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 48px 20px;
+  color: #94a3b8;
+  font-size: 14px;
+  line-height: 1.5;
+}

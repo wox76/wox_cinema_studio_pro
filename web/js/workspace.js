@@ -11,11 +11,13 @@ import { flags, flagButton } from "./flags.js";
 import { feed, hooks, statusText } from "./feed.js";
 import { openPainter, maskPreview } from "./paint.js";
 import { sendToVideoEditor } from "./video_editor.js";
+import { sendToPhotoCraft } from "./photocraft.js";
 import { resolveGlbUrl, sendToActionForge } from "./actionforge.js";
 import { createCamera3DWidget } from "./camera3d.js";
 import { createMotionPathWidget } from "./motionpath.js";
 import { createFlyPath3DWidget } from "./flypath3d.js";
 import { wonderfullView } from "./wonderfull.js";
+import { isOsEmbedded } from "./os_bus.js";
 
 // ------------------------------------------------------------------ form state (per app, kept while the page is open)
 const forms = new Map();
@@ -707,6 +709,21 @@ export function useIn(anchor, item, done) {
       slotHint
     );
   };
+  const photoCraftRow = item.type === "image" ? el("button", {
+    class: "opt wox-editor-opt",
+    type: "button",
+    style: { borderBottom: "1px solid var(--line, rgba(255,255,255,0.12))", marginBottom: "6px", paddingBottom: "8px" },
+    onclick: () => {
+      closePopover();
+      done?.();
+      sendToPhotoCraft(item);
+    }
+  },
+    el("span", { class: "thumb glyph" }, "🎨"),
+    el("span", { class: "two" }, el("b", {}, "PhotoCraft"), el("small", {}, "Fotoritocco professionale · Livelli, Maschere, PSD")),
+    el("span", { class: "tag ghost mini", style: { marginLeft: "auto", fontSize: "10px" } }, "Photo")
+  ) : null;
+
   const editorRow = el("button", {
     class: "opt wox-editor-opt",
     type: "button",
@@ -741,6 +758,7 @@ export function useIn(anchor, item, done) {
   popover(anchor, el("div", { class: "usein" },
     el("h4", {}, t("act.usein")),
     actionForgeRow,
+    photoCraftRow,
     editorRow,
     el("div", { class: "usein-list" }, ...first.map(row)),
     rest.length ? el("details", {}, el("summary", {}, t("usein.more", { n: rest.length })), ...rest.map(row)) : null
@@ -761,6 +779,7 @@ export function quickHandoffBar(item, done) {
   const glbUrl = resolveGlbUrl(item);
   const targets = type === "image" ? [
     ...(glbUrl ? [{ id: "actionforge", icon: "🦴", name: "Rigga in ActionForge", sub: "Scheletro .GLB 3D", tone: "lime", span2: true, isActionForge: true }] : []),
+    { id: "photocraft", icon: "🎨", name: "PhotoCraft Fotoritocco", sub: "Livelli, Maschere, Curve & PSD", tone: "edit", span2: true, isPhotoCraft: true },
     { id: "wonderfull", icon: "✨", name: "Wonderfull Beauty", sub: "Volto, Sorriso, Contour & Colori", tone: "edit", span2: true },
     { id: "qwen-multiangle", icon: "📐", name: "Angolo Camera", sub: "Qwen 3D Orbit", tone: "cam" },
     { id: "any-angle-3d", icon: "🎥", name: "Any Angle 3D", sub: "360° & Focali Cine", tone: "cam" },
@@ -809,6 +828,14 @@ export function quickHandoffBar(item, done) {
         e.stopPropagation();
         done?.();
         sendToActionForge(item);
+      }));
+      continue;
+    }
+    if (tgt.isPhotoCraft) {
+      grid.appendChild(makeCard(tgt, (e) => {
+        e.stopPropagation();
+        done?.();
+        sendToPhotoCraft(item);
       }));
       continue;
     }
@@ -1190,6 +1217,9 @@ function composerBar(app, rerenderBar) {
   const prompt = pi ? el("textarea", { class: "cmp-prompt", rows: "2", "aria-label": pi.label,
     // an optional prompt (a template app's "Extra direction") says so instead of asking for a scene
     placeholder: pi.default ? t("ws.eg", { x: pi.default }) : pi.required ? t("ws.prompt.ph") : t("ws.prompt.opt", { label: pi.label }), value: f.values[pi.id] ?? "" }) : null;
+  if (prompt && app.id === "cinema-video" && isOsEmbedded() && f.customPromptHeight === undefined) {
+    f.customPromptHeight = Math.min(328, Math.max(120, Math.floor(window.innerHeight * 0.65)));
+  }
   const grow = () => {
     if (!prompt) return;
     if (f.customPromptHeight) {
@@ -1199,6 +1229,9 @@ function composerBar(app, rerenderBar) {
     prompt.style.height = "auto";
     prompt.style.height = `${Math.min(window.innerHeight * 0.65, Math.max(48, prompt.scrollHeight))}px`;
   };
+  if (prompt && f.customPromptHeight) {
+    prompt.style.height = `${f.customPromptHeight}px`;
+  }
 
   const insertTagIntoPrompt = (tag, replaceLen = 0) => {
     if (!prompt) return;
@@ -2300,6 +2333,16 @@ function composerCarousel(app) {
             useIn(ev.currentTarget, it);
           }
         }, icon("send"), el("span", {}, "INVIA A…")),
+        it.type === "image" ? el("button", {
+          class: "sqb-btn",
+          type: "button",
+          title: "Apri e ritocca in PhotoCraft",
+          onclick: (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            sendToPhotoCraft(it);
+          }
+        }, el("span", {}, "🎨 PHOTOCRAFT")) : null,
         el("button", {
           class: "sqb-btn",
           type: "button",

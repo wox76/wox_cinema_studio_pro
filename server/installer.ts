@@ -2,13 +2,14 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { cpSync, existsSync, linkSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, posix, resolve, win32 } from "node:path";
+import { syncPxcInstalledModels } from "./photocraft_pxc.ts";
 
 export interface CustomNodeDef {
   id: string;
   name: string;
   description: string;
   essential: boolean;
-  type: "bundled_dir" | "bundled_file" | "git" | "backend_deps";
+  type: "bundled_dir" | "bundled_file" | "git" | "backend_deps" | "photocraft_web" | "photocraft_pxc";
   repo?: string;
   commit?: string;
   targetRel: string;
@@ -193,9 +194,34 @@ const CUSTOM_NODES: CustomNodeDef[] = [
     targetRel: "extra_model_paths.yaml",
     usedBy: ["all"],
   },
+  {
+    id: "photocraft-web",
+    name: "PhotoCraft WebAssembly v0.23.1 [Fotoritocco WoxOS]",
+    description: "Editor fotoritocco professionale a livelli, maschere, curve e PSD nativo integrato in WoxOS (con boot streaming WASM decompresso e patch snippets).",
+    essential: true,
+    type: "photocraft_web",
+    repo: "https://github.com/storytold/photocraft",
+    targetRel: "web/photocraft/app/photocraft-web-caa57f60c12c8283.wasm",
+    usedBy: ["photocraft"],
+  },
+  {
+    id: "photocraft-pxc",
+    name: "PxC AI Studio Workflows & Bridge (phil-haderer/pxc)",
+    description: "Workflow AI ComfyUI per PhotoCraft integrato in WoxOS (Qwen Image 2.1 Fill/Edit/Remove/Expand/Upscale, Krea 2 Turbo Fill/Remove, BiRefNet) + auto-link modelli.",
+    essential: true,
+    type: "photocraft_pxc",
+    repo: "https://github.com/phil-haderer/pxc",
+    targetRel: "photocraft/pxc/workflows/qwen-image-21-edit.json",
+    usedBy: ["photocraft"],
+  },
 ];
 
 const PACK_META: Record<string, { title: string; description: string; essential: boolean }> = {
+  "photocraft-ai": {
+    title: "PhotoCraft + PxC AI · Qwen Image 2.1 + Krea 2 Turbo + BiRefNet",
+    description: "Suite completa fotoritocco AI integrato in WoxOS: Fill/Inpaint nella selezione, Remove, Edit, Expand, Upscale HD, Text-to-Image e Scontorno BiRefNet.",
+    essential: true,
+  },
   "image-krea2": {
     title: "Cinema Studio Image · Krea 2 Turbo",
     description: "Modelli principali per Cinema Studio (Immagine), Style Reference e Stili artistici Krea 2.",
@@ -381,11 +407,12 @@ const MODEL_ALIASES: Record<string, string[]> = {
   "text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors": ["text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors"],
   "text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors": ["text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors"],
   "text_encoders/qwen_3_4b_fp8_mixed.safetensors": ["text_encoders/qwen_3_4b.safetensors"],
+  "text_encoders/qwen3vl_4b_int8_convrot.safetensors": ["text_encoders/qwen3vl_4b_fp8_scaled.safetensors"],
   "vae/minimax_h3_video_vae_int8_convrot.safetensors": ["vae/minimax_h3_video_vae_fp16.safetensors"],
 };
 
 const MODEL_DIRS = [
-  "diffusion_models", "text_encoders", "vae", "loras", "checkpoints", "clip_vision",
+  "diffusion_models", "text_encoders", "vae", "vae_approx", "loras", "checkpoints", "clip_vision",
   "latent_upscale_models", "upscale_models", "model_patches", "geometry_estimation",
   "background_removal", "frame_interpolation", "audio_encoders", "embeddings", "detection",
   "insightface", "facerestore_models",
@@ -701,6 +728,22 @@ export class InstallerManager {
       const proxyOk = proxyBinaryCandidates(comfyDir, pyBin).some((p) => existsSync(p));
       return yamlOk && proxyOk;
     }
+    if (node.type === "photocraft_web") {
+      const pcDir = join(this.root, "web", "photocraft");
+      const wasmOk = existsSync(join(pcDir, "app", "photocraft-web-caa57f60c12c8283.wasm"));
+      const jsOk = existsSync(join(pcDir, "app", "photocraft-web.js"));
+      const snipOk = existsSync(join(pcDir, "app", "snippets", "eframe-d31a8450ea12dfc1", "inline0.js"));
+      const uiOk = existsSync(join(pcDir, "index.html")) && existsSync(join(pcDir, "pxc_panel.js"));
+      return wasmOk && jsOk && snipOk && uiOk;
+    }
+    if (node.type === "photocraft_pxc") {
+      const wfDir = join(this.root, "photocraft", "pxc", "workflows");
+      return (
+        existsSync(join(wfDir, "qwen-image-21-edit.json")) &&
+        existsSync(join(wfDir, "krea2-turbo-inpaint.json")) &&
+        existsSync(join(wfDir, "birefnet-remove-bg.json"))
+      );
+    }
     const nonEmpty = (p: string): boolean => {
       try {
         if (!existsSync(p)) return false;
@@ -798,6 +841,7 @@ export class InstallerManager {
           gated: Boolean(m.gated),
           license: m.license ?? null,
           used_by: m.used_by || [],
+          ...(m.directUrl ? { directUrl: m.directUrl } : {}),
           installed: this.isModelInstalled(modelsDir, m.dir, name),
         };
       });
@@ -1041,6 +1085,63 @@ export class InstallerManager {
     }
   }
 
+  private async ensureTorchAudioCompatible(pythonBin: string, cwd: string) {
+    const check = spawnSync(pythonBin, ["-c", "import torch, torchaudio"], { timeout: 15000, encoding: "utf-8" });
+    if (check.status === 0) return;
+    const errText = `${check.stderr || ""} ${check.stdout || ""}`;
+    if (!/CUDA version|torchaudio/i.test(errText)) return;
+    this.log("! Rilevato mismatch CUDA tra PyTorch e TorchAudio (necessario per ReActor Face Swap e nodi audio): allineamento automatico torchaudio...");
+    try {
+      await this.pipInstall(pythonBin, ["--upgrade", "torchaudio", "--no-deps"], cwd);
+      this.log("✓ TorchAudio allineato alla versione CUDA di PyTorch.");
+    } catch (err) {
+      this.log(`! Avviso aggiornamento torchaudio: ${(err as Error)?.message || err}`);
+    }
+  }
+
+  private async ensurePrunedMiniMaxTurboLora(modelsDir: string, pythonBin: string) {
+    const loraPath = join(modelsDir, "loras", "minimax_h3_fl2v_turbo_8step_v1.2_768p_comfyui_bf16.safetensors");
+    const unetPath = join(modelsDir, "diffusion_models", "minimax_h3_fl2va_pruned_int8_convrot.safetensors");
+    if (!existsSync(loraPath) || !existsSync(unetPath)) return;
+    const pyPrune = `
+import os, sys, safetensors
+from safetensors.torch import save_file
+
+lora_path, unet_path = sys.argv[1], sys.argv[2]
+with safetensors.safe_open(unet_path, framework="pt") as uf:
+    ushapes = {k: tuple(uf.get_slice(k).get_shape()) for k in uf.keys() if k.endswith(".weight")}
+
+dropped_prefixes = set()
+with safetensors.safe_open(lora_path, framework="pt") as lf:
+    all_keys = list(lf.keys())
+    for k in all_keys:
+        if not k.endswith(".lora_A.weight"):
+            continue
+        prefix = k[:-len(".lora_A.weight")]
+        base_k = prefix.removeprefix("diffusion_model.") + ".weight"
+        in_dim = lf.get_slice(k).get_shape()[1]
+        out_dim = lf.get_slice(prefix + ".lora_B.weight").get_shape()[0]
+        us = ushapes.get(base_k)
+        if us and (us[0] != out_dim or us[1] != in_dim):
+            dropped_prefixes.add(prefix)
+    if not dropped_prefixes:
+        sys.exit(0)
+    metadata = lf.metadata() or {}
+    kept = {k: lf.get_tensor(k) for k in all_keys if not any(k == p or k.startswith(p + ".") for p in dropped_prefixes)}
+
+metadata["wox_pruned_incompatible_layers"] = str(len(dropped_prefixes))
+tmp_path = lora_path + ".clean.tmp"
+save_file(kept, tmp_path, metadata=metadata)
+os.replace(tmp_path, lora_path)
+print(f"✓ MiniMax H3 Turbo LoRA ripulita: rimossi {len(dropped_prefixes)} layer adaln_proj incompatibili col modello pruned.", flush=True)
+`;
+    try {
+      await this.runCmd(pythonBin, ["-c", pyPrune, loraPath, unetPath], this.root);
+    } catch (err) {
+      this.log(`! Avviso pulizia opzionale MiniMax H3 Turbo LoRA: ${(err as Error)?.message || err}`);
+    }
+  }
+
   private async installSingleNode(node: CustomNodeDef, comfyDir: string, modelsDir: string, pythonBin: string) {
     this.log(`▶ Configurazione nodo: ${node.name}...`);
     mkdirSync(join(comfyDir, "custom_nodes"), { recursive: true });
@@ -1134,6 +1235,133 @@ export class InstallerManager {
       const yamlPath = join(comfyDir, "extra_model_paths.yaml");
       writeFileSync(yamlPath, buildExtraModelPathsYaml(modelsDir), "utf-8");
       this.log(`✓ Scritto ${yamlPath}`);
+      await this.ensureTorchAudioCompatible(pythonBin, comfyDir);
+      return;
+    }
+
+    if (node.type === "photocraft_web") {
+      const pcDir = join(this.root, "web", "photocraft");
+      const iconPath = join(this.root, "web", "icons", "photocraft.png");
+      mkdirSync(pcDir, { recursive: true });
+      mkdirSync(join(this.root, "web", "icons"), { recursive: true });
+
+      const pySetup = `
+import gzip, os, shutil, sys, urllib.request, zipfile
+from pathlib import Path
+
+pc_dir = Path(sys.argv[1])
+icon_path = Path(sys.argv[2])
+wasm_out = pc_dir / "app" / "photocraft-web-caa57f60c12c8283.wasm"
+part_aa = pc_dir / "app" / "photocraft-web-caa57f60c12c8283.part-aa"
+js_glue = pc_dir / "app" / "photocraft-web.js"
+
+if not (part_aa.exists() and js_glue.exists()):
+    zip_url = "https://github.com/storytold/photocraft/releases/download/v0.23.1/photocraft-web-0.23.1.zip"
+    zip_tmp = pc_dir / ".photocraft-web.zip"
+    print("Scaricamento PhotoCraft WebAssembly v0.23.1...", flush=True)
+    req = urllib.request.Request(zip_url, headers={"User-Agent": "WoxStudioInstaller/1.0"})
+    with urllib.request.urlopen(req, timeout=180) as r, open(zip_tmp, "wb") as f:
+        shutil.copyfileobj(r, f, length=1024 * 1024)
+    preserve = {"index.html", "pxc_panel.js", "pxc_panel.css"}
+    with zipfile.ZipFile(zip_tmp, "r") as zf:
+        for member in zf.infolist():
+            if member.is_dir():
+                continue
+            parts = member.filename.split("/", 1)
+            rel = parts[1] if len(parts) > 1 else parts[0]
+            if not rel:
+                continue
+            if rel in preserve and (pc_dir / rel).exists():
+                continue
+            target = pc_dir / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with zf.open(member) as src, open(target, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+    zip_tmp.unlink(missing_ok=True)
+    print("✓ Estratto PhotoCraft WebAssembly v0.23.1", flush=True)
+
+# Fix upstream packaging path bug: app/photocraft-web.js imports ./snippets/...
+snip_src = pc_dir / "snippets"
+snip_dst = pc_dir / "app" / "snippets"
+if snip_src.exists():
+    shutil.copytree(snip_src, snip_dst, dirs_exist_ok=True)
+    print("✓ Patch app/snippets applicata", flush=True)
+
+# Ensure optional fonts/manifest.txt exists (avoids 404 in browser console)
+fonts_manifest = pc_dir / "fonts" / "manifest.txt"
+if not fonts_manifest.exists():
+    fonts_manifest.parent.mkdir(parents=True, exist_ok=True)
+    fonts_manifest.write_text("# Optional extra fonts manifest for PhotoCraft Web\\n", encoding="utf-8")
+
+# Decompress part-aa -> raw .wasm once on disk for fast WebAssembly.instantiateStreaming & V8 disk code cache
+if part_aa.exists() and (not wasm_out.exists() or wasm_out.stat().st_size == 0):
+    print("Decompressione WASM per boot istantaneo (WebAssembly.instantiateStreaming)...", flush=True)
+    tmp_wasm = wasm_out.with_suffix(".wasm.part")
+    with gzip.open(part_aa, "rb") as src, open(tmp_wasm, "wb") as dst:
+        shutil.copyfileobj(src, dst, length=1024 * 1024)
+    os.replace(tmp_wasm, wasm_out)
+    print(f"✓ WASM pronto ({wasm_out.stat().st_size // (1024*1024)} MB)", flush=True)
+
+if not icon_path.exists():
+    try:
+        ico_url = "https://raw.githubusercontent.com/storytold/photocraft/main/assets/app-icon/hicolor/256x256/apps/ai.storyteller.photocraft.png"
+        req = urllib.request.Request(ico_url, headers={"User-Agent": "WoxStudioInstaller/1.0"})
+        with urllib.request.urlopen(req, timeout=30) as r, open(icon_path, "wb") as f:
+            shutil.copyfileobj(r, f)
+        shutil.copyfile(icon_path, pc_dir / "icon-256.png")
+        print("✓ Scaricata icona ufficiale PhotoCraft", flush=True)
+    except Exception as e:
+        print("! Icona PhotoCraft non scaricata:", e, flush=True)
+`;
+      await this.runCmd(pythonBin, ["-c", pySetup, pcDir, iconPath], this.root);
+      this.log("✓ PhotoCraft WebAssembly pronto e ottimizzato in WoxOS.");
+      return;
+    }
+
+    if (node.type === "photocraft_pxc") {
+      const pxcDir = join(this.root, "photocraft", "pxc");
+      mkdirSync(dirname(pxcDir), { recursive: true });
+      if (!existsSync(join(pxcDir, "workflows", "qwen-image-21-edit.json"))) {
+        if (existsSync(pxcDir) && !existsSync(join(pxcDir, ".git"))) {
+          rmSync(pxcDir, { recursive: true, force: true });
+        }
+        if (!existsSync(join(pxcDir, ".git"))) {
+          this.log("Clonazione PxC (https://github.com/phil-haderer/pxc)...");
+          await this.runCmd("git", ["clone", "--depth", "1", "https://github.com/phil-haderer/pxc.git", pxcDir]);
+        } else {
+          await this.runCmd("git", ["pull", "--ff-only"], pxcDir).catch(() => {});
+        }
+      } else {
+        this.log(`✓ Repository PxC già presente in ${pxcDir}`);
+      }
+
+      // Enable Krea 2 Turbo Fill (inpaint) + Remove in PxC models.py if not already enabled
+      const modelsPy = join(pxcDir, "pccomfy", "models.py");
+      if (existsSync(modelsPy)) {
+        try {
+          let src = readFileSync(modelsPy, "utf-8");
+          if (src.includes('"krea2", "Krea 2 Turbo"') && !src.includes('Mode("krea2-turbo-inpaint.json", dict(base_res=1024, layer_mask="soft", mask_grow=8')) {
+            src = src.replace(
+              '"txt2img": Mode("krea2-turbo-t2i.json", dict(native=True, base_res=1024, layer_mask="none", enhance=False), prompt_tip=T2I_TIP),',
+              '"txt2img": Mode("krea2-turbo-t2i.json", dict(native=True, base_res=1024, layer_mask="none", enhance=False), prompt_tip=T2I_TIP),\n        "inpaint": Mode("krea2-turbo-inpaint.json", dict(base_res=1024, layer_mask="soft", mask_grow=8, mask_blur=12, context=0.5, enhance=False), prompt_tip=FILL_TIP),\n        "remove": Mode("krea2-turbo-inpaint.json", dict(base_res=1024, layer_mask="soft", mask_grow=8, mask_blur=14, context=0.5, enhance=False), prompt_tip=REMOVE_TIP, remove_text=True),'
+            );
+            src = src.replace(
+              'PARKED_WORKFLOWS = {m.workflow for m in PARKED_EXPAND.values()}',
+              'PARKED_WORKFLOWS = {"moss-image-inpaint.json"}'
+            );
+            writeFileSync(modelsPy, src, "utf-8");
+            this.log("✓ Abilitate modalità Fill e Remove su Krea 2 Turbo in PxC.");
+          }
+        } catch { /* ignore */ }
+      }
+
+      // Sync installed ComfyUI models into PxC settings/state automatically
+      try {
+        const synced = syncPxcInstalledModels();
+        this.log(`✓ PxC configurato (modelsDir=${synced.modelsDir || modelsDir}, modelli pronti: ${synced.readyModels.join(", ") || "nessuno ancora"})`);
+      } catch (err) {
+        this.log(`! Avviso sync modelli PxC: ${(err as Error)?.message || err}`);
+      }
       return;
     }
   }
@@ -1327,6 +1555,7 @@ print(f"✓ Salvato in {dest}", flush=True)
             }
           }
           await this.pipInstallRequirements(pythonBin, join(comfyDir, "requirements.txt"), comfyDir, "ComfyUI");
+          await this.ensureTorchAudioCompatible(pythonBin, comfyDir);
         }
         this.saveSettingsFile({ comfyDir, modelsDir });
 
@@ -1346,17 +1575,18 @@ print(f"✓ Salvato in {dest}", flush=True)
             task.currentStep = "Aggiornamento dipendenze Python ComfyUI Core...";
             task.percent = 50;
             await this.pipInstallRequirements(pythonBin, req, comfyDir, "ComfyUI Core");
+            await this.ensureTorchAudioCompatible(pythonBin, comfyDir);
           }
-          nodesToInstall = CUSTOM_NODES.filter((n) => n.type === "bundled_dir" || n.type === "bundled_file" || n.type === "backend_deps");
+          nodesToInstall = CUSTOM_NODES.filter((n) => n.type === "bundled_dir" || n.type === "bundled_file" || n.type === "backend_deps" || n.type === "photocraft_web" || n.type === "photocraft_pxc");
         } else if (opts.action === "install_nodes") {
           const wantedIds = opts.nodes && opts.nodes.length > 0 ? new Set(opts.nodes) : null;
           nodesToInstall = CUSTOM_NODES.filter((n) => (wantedIds ? wantedIds.has(n.id) : !this.isNodeInstalled(n, comfyDir)));
           if (nodesToInstall.length === 0) nodesToInstall = [...CUSTOM_NODES];
         } else if (opts.action === "install_all_starter" || opts.action === "install_all_everything") {
           nodesToInstall = CUSTOM_NODES.filter((n) => !this.isNodeInstalled(n, comfyDir));
-          // Always ensure native Wox nodes & extra_model_paths are up-to-date
+          // Always ensure native Wox nodes, PhotoCraft+PxC & extra_model_paths are up-to-date
           for (const n of CUSTOM_NODES) {
-            if ((n.type === "bundled_dir" || n.type === "bundled_file" || n.type === "backend_deps") && !nodesToInstall.includes(n)) {
+            if ((n.type === "bundled_dir" || n.type === "bundled_file" || n.type === "backend_deps" || n.type === "photocraft_web" || n.type === "photocraft_pxc") && !nodesToInstall.includes(n)) {
               nodesToInstall.push(n);
             }
           }
@@ -1436,6 +1666,15 @@ print(f"✓ Salvato in {dest}", flush=True)
             }
           }
         }
+
+        // Post-download polish: refresh alias symlinks, prune MiniMax H3 Turbo LoRA adaln_proj mismatch, and re-sync PxC models
+        this.ensureAliasSymlinks(modelsDir);
+        await this.ensurePrunedMiniMaxTurboLora(modelsDir, pythonBin);
+        try {
+          if (existsSync(join(this.root, "photocraft", "pxc", "workflows"))) {
+            syncPxcInstalledModels();
+          }
+        } catch { /* ignore */ }
 
         task.percent = 100;
         task.finishedAt = Date.now();

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>PhotoCraft + PxC AI</title>
+  <link rel="icon" href="./icon-256.png" type="image/png">
+  <link rel="stylesheet" href="./pxc_panel.css">
+  <link rel="modulepreload" href="./app/photocraft-web.js">
+  <link rel="modulepreload" href="./app/snippets/eframe-d31a8450ea12dfc1/inline0.js">
+  <link rel="preload" href="./app/photocraft-web-caa57f60c12c8283.wasm" as="fetch" type="application/wasm" crossorigin="anonymous">
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #1c1c1e; }
+    #photocraft_loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 0 16px; text-align: center; color: #b8b8b8; font: 14px system-ui, sans-serif; pointer-events: none; z-index: 20; }
+    #photocraft_loading p { margin: 0 0 8px; max-width: 420px; line-height: 1.5; }
+    #photocraft_loading a { color: #e0e0e0; pointer-events: auto; }
+    #photocraft_stalled { color: #8c8c8c; visibility: hidden; animation: photocraft-stalled 0s 20s forwards; }
+    @keyframes photocraft-stalled { to { visibility: visible; } }
+    #photocraft_stopped { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 0 16px; text-align: center; color: #e0e0e0; background: rgba(38, 38, 38, 0.92); font: 14px system-ui, sans-serif; pointer-events: auto; z-index: 30; }
+    #photocraft_stopped[hidden] { display: none; }
+    #photocraft_stopped p { margin: 0 0 8px; max-width: 460px; line-height: 1.5; }
+    #photocraft_stopped a { color: #ffffff; }
+    #photocraft_stopped_detail { color: #b8b8b8; }
+  </style>
+  <script>
+    // Auto-sync ANY image opened, dropped, pasted, or copied inside PhotoCraft -> integrated PxC AI Studio
+    (() => {
+      const seenBlobs = new WeakSet();
+      let lastBlobUrl = null;
+
+      function isImageBlob(blob) {
+        if (!blob || !(blob instanceof Blob) || blob.size < 128) return false;
+        if (blob.__woxFromPxc) return false;
+        const type = String(blob.type || '').toLowerCase();
+        const name = String(blob.name || '').toLowerCase();
+        if (type.startsWith('image/') && !type.includes('photoshop')) return true;
+        return /\.(png|jpe?g|webp|gif|bmp|avif)$/i.test(name);
+      }
+
+      function syncImageBlobToPxc(blob, fallbackName, extraOpts = {}) {
+        if (!extraOpts.fromClipboard && Date.now() < (window.__woxPxcSkipSyncUntil || 0)) return;
+        if (!isImageBlob(blob) || seenBlobs.has(blob)) return;
+        seenBlobs.add(blob);
+        try {
+          const url = URL.createObjectURL(blob);
+          const prev = lastBlobUrl;
+          lastBlobUrl = url;
+          if (prev) setTimeout(() => { try { URL.revokeObjectURL(prev); } catch {} }, 60000);
+          const name = (blob.name && String(blob.name)) || fallbackName || 'photocraft_canvas.png';
+          const opts = { fromPhotoCraft: true, ...extraOpts };
+          if (typeof window.__woxPxcSetSource === 'function') {
+            window.__woxPxcSetSource(url, name, opts);
+          } else {
+            window.__woxPendingPxcSource = { url, name, ...opts };
+          }
+        } catch (err) {
+          console.warn('[WoxOS PxC sync] blob sync warning:', err);
+        }
+      }
+
+      // 1. Intercept FileReader.readAsArrayBuffer (used by PhotoCraft File -> Open & Drop)
+      const origReadAsArrayBuffer = FileReader.prototype.readAsArrayBuffer;
+      FileReader.prototype.readAsArrayBuffer = function (blob) {
+        syncImageBlobToPxc(blob);
+        return origReadAsArrayBuffer.call(this, blob);
+      };
+
+      // 2. Intercept Blob.prototype.arrayBuffer (used by File -> Open / modern file reading)
+      const origArrayBuffer = Blob.prototype.arrayBuffer;
+      Blob.prototype.arrayBuffer = function () {
+        if (this instanceof File) syncImageBlobToPxc(this);
+        return origArrayBuffer.call(this);
+      };
+
+      // 3. Intercept File -> Open <input type="file"> changes in capture phase
+      document.addEventListener('change', (ev) => {
+        const el = ev.target;
+        if (el && el.tagName === 'INPUT' && el.type === 'file' && el.files?.length) {
+          if (el.closest && el.closest('#wox_pxc_drawer')) return;
+          for (const f of el.files) {
+            if (isImageBlob(f)) { syncImageBlobToPxc(f); break; }
+          }
+        }
+      }, true);
+
+      // 4. Intercept Drag & Drop directly onto PhotoCraft canvas in capture phase
+      window.addEventListener('drop', (ev) => {
+        if (ev.target?.closest?.('#wox_pxc_drawer')) return;
+        const files = ev.dataTransfer?.files;
+        if (!files?.length) return;
+        for (const f of files) {
+          if (isImageBlob(f)) { syncImageBlobToPxc(f); break; }
+        }
+      }, true);
+
+      // 5. Intercept Paste (Ctrl+V) onto PhotoCraft canvas
+      window.addEventListener('paste', (ev) => {
+        if (ev.target?.closest?.('#wox_pxc_drawer')) return;
+        const items = ev.clipboardData?.items;
+        if (!items?.length) return;
+        for (const it of items) {
+          if (it.type && it.type.startsWith('image/')) {
+            const f = it.getAsFile();
+            if (f) { syncImageBlobToPxc(f, 'incollata.png'); break; }
+          }
+        }
+      }, true);
+
+      // 6. Intercept Copy / Copy Merged (Ctrl+C / Ctrl+Shift+C) from PhotoCraft to clipboard
+      if (navigator.clipboard && typeof navigator.clipboard.write === 'function') {
+        const origWrite = navigator.clipboard.write.bind(navigator.clipboard);
+        navigator.clipboard.write = async function (items) {
+          try {
+            for (const item of items || []) {
+              const imgType = (item.types || []).find((t) => t.startsWith('image/'));
+              if (imgType) {
+                const blob = await item.getType(imgType);
+                if (blob) { syncImageBlobToPxc(blob, 'canvas_photocraft.png', { fromClipboard: true }); break; }
+              }
+            }
+          } catch { /* ignore */ }
+          return origWrite(items);
+        };
+      }
+    })();
+  </script>
+  <script type="module">
+    import init, * as bindings from './app/photocraft-web.js';
+    import { initIntegratedPxcPanel } from './pxc_panel.js';
+
+    const WASM_URL = './app/photocraft-web-caa57f60c12c8283.wasm';
+
+    // Boot integrated PxC AI drawer immediately so AI tools are ready right away
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => initIntegratedPxcPanel(), { once: true });
+    } else {
+      initIntegratedPxcPanel();
+    }
+
+    async function loadPhotoCraftWasm() {
+      try {
+        const precompiledPromise = window.parent && window.parent !== window
+          ? window.parent.__woxPhotoCraftWasmModulePromise
+          : null;
+        if (precompiledPromise) {
+          const mod = await precompiledPromise;
+          if (mod instanceof WebAssembly.Module) {
+            return await init({ module_or_path: mod });
+          }
+        }
+      } catch (err) {
+        console.warn('[PhotoCraft] Precompiled module fallback:', err);
+      }
+      return await init({ module_or_path: WASM_URL });
+    }
+
+    const wasm = await loadPhotoCraftWasm();
+    window.wasmBindings = bindings;
+    dispatchEvent(new CustomEvent("TrunkApplicationStarted", { detail: { wasm } }));
+  </script>
+</head>
+<body>
+  <div id="photocraft_shell">
+    <div id="photocraft_stage">
+      <canvas id="photocraft_canvas"></canvas>
+      <div id="photocraft_loading">
+        <p>Loading PhotoCraft&hellip;</p>
+        <p id="photocraft_stalled">This is taking longer than usual. If PhotoCraft doesn't start, its files may have failed to
+          download or come from a different version of this page. <a href="">Reload</a> to try again; the browser
+          console lists what failed.</p>
+      </div>
+      <div id="photocraft_stopped" hidden role="alert">
+        <p><strong>PhotoCraft stopped.</strong></p>
+        <p>Changes since the last save in this tab can't be recovered. <a href="">Reload</a> to start again.</p>
+        <p id="photocraft_stopped_detail"></p>
+      </div>
+    </div>
+    <aside id="wox_pxc_drawer" aria-label="PxC AI Studio"></aside>
+  </div>
+  <div id="wox_pxc_toggle_wrap">
+    <button id="wox_pxc_toggle_btn" type="button" title="Mostra il pannello PxC AI integrato">
+      <span id="wox_pxc_toggle_dot" class="pxc-dot"></span>
+      <span id="wox_pxc_toggle_lbl">✨ PxC AI</span>
+    </button>
+  </div>
+  <script>
+    // WoxOS inter-window bridge for PhotoCraft + integrated PxC AI
+    (() => {
+      const winId = new URLSearchParams(location.search).get('win_id') || '';
+      const seenTx = new Set();
+      let bc = null;
+      try { if (typeof BroadcastChannel !== 'undefined') bc = new BroadcastChannel('wox-os-bus'); } catch {}
+
+      function isReady() {
+        return !document.getElementById('photocraft_loading') && Boolean(document.getElementById('photocraft_canvas'));
+      }
+
+      async function waitUntilReady(timeoutMs = 30000) {
+        const deadline = Date.now() + timeoutMs;
+        while (!isReady() && Date.now() < deadline) {
+          await new Promise((r) => setTimeout(r, 100));
+        }
+        if (!isReady()) return false;
+        await new Promise((r) => setTimeout(r, 250));
+        return true;
+      }
+
+      async function importFileByUrl({ url, name, mime, skipPxcSync = false }) {
+        if (!url) return false;
+        const finalName = name || (url.startsWith('data:') ? 'immagine.png' : url.split('?')[0].split('/').pop()) || 'immagine.png';
+        // Sync image into the integrated PxC AI panel too (unless it came from PxC AI itself)
+        if (!skipPxcSync && typeof window.__woxPxcSetSource === 'function' && !/\.(psd|psb)$/i.test(finalName)) {
+          try { window.__woxPxcSetSource(url, finalName); } catch {}
+        }
+        const ok = await waitUntilReady();
+        if (!ok) {
+          try { window.parent?.postMessage({ type: 'WOX_PHOTOCRAFT_IMPORT_ERROR', name: finalName, error: 'PhotoCraft non ancora pronto' }, '*'); } catch {}
+          return false;
+        }
+        try {
+          const resp = await fetch(url);
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const blob = await resp.blob();
+          const finalMime = mime || blob.type || 'image/png';
+          const file = new File([blob], finalName, { type: finalMime });
+          if (skipPxcSync) {
+            window.__woxPxcSkipSyncUntil = Date.now() + 1200;
+            try { Object.defineProperty(file, '__woxFromPxc', { value: true }); } catch {}
+          }
+          const canvas = document.getElementById('photocraft_canvas');
+          if (!canvas) throw new Error('Canvas non trovato');
+
+          const makeDragEvent = (type) => {
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            return new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt });
+          };
+
+          canvas.dispatchEvent(makeDragEvent('dragenter'));
+          canvas.dispatchEvent(makeDragEvent('dragover'));
+          canvas.dispatchEvent(makeDragEvent('drop'));
+
+          try { window.parent?.postMessage({ type: 'WOX_PHOTOCRAFT_IMPORT_SUCCESS', name: finalName }, '*'); } catch {}
+          return true;
+        } catch (err) {
+          console.error('[WoxOS PhotoCraft] import failed:', err);
+          try { window.parent?.postMessage({ type: 'WOX_PHOTOCRAFT_IMPORT_ERROR', name: finalName, error: String(err?.message || err) }, '*'); } catch {}
+          return false;
+        }
+      }
+
+      window.__woxPhotoCraftImport = importFileByUrl;
+
+      if (winId) {
+        window.addEventListener('pointerdown', () => {
+          const msg = { type: 'wox:focus', winId };
+          try { window.parent?.postMessage(msg, location.origin); } catch {}
+          try { bc?.postMessage(msg); } catch {}
+        }, true);
+
+        window.addEventListener('keydown', (e) => {
+          const isCtrlTab = e.ctrlKey && !e.altKey && !e.metaKey && e.key === 'Tab';
+          const isAltQ = e.altKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyQ' || e.key.toLowerCase() === 'q');
+          const isAltTick = (e.ctrlKey || e.altKey) && !e.metaKey && (e.code === 'Backquote' || e.key === '`' || e.key === '\\' || e.key === '|');
+          if (isCtrlTab || isAltQ || isAltTick) {
+            e.preventDefault();
+            e.stopPropagation();
+            const msg = { type: 'wox:cycle-windows', dir: e.shiftKey ? -1 : 1, _id: 'pc-' + Date.now() + '-' + Math.random() };
+            try { window.parent?.postMessage(msg, location.origin); } catch {}
+            try { bc?.postMessage(msg); } catch {}
+          }
+        }, true);
+
+        waitUntilReady(60000).then((ready) => {
+          if (!ready) return;
+          const msg = { type: 'wox:win-ready', winId };
+          try { window.parent?.postMessage(msg, location.origin); } catch {}
+          try { bc?.postMessage(msg); } catch {}
+        });
+      }
+
+      window.addEventListener('message', (ev) => {
+        const d = ev.data;
+        if (!d || d.type !== 'WOX_PHOTOCRAFT_IMPORT' || !d.url) return;
+        if (d.txId && seenTx.has(d.txId)) return;
+        if (d.txId) seenTx.add(d.txId);
+        void importFileByUrl(d);
+      });
+
+      if (bc) {
+        bc.onmessage = (ev) => {
+          const d = ev.data;
+          if (!d || d.type !== 'wox:photocraft-import' || !d.url) return;
+          if (d.targetWinId && winId && d.targetWinId !== winId) return;
+          if (d.txId && seenTx.has(d.txId)) return;
+          if (d.txId) seenTx.add(d.txId);
+          void importFileByUrl(d);
+        };
+      }
+    })();
+  </script>
+</body>
+</html>

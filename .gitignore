@@ -15,3 +15,7 @@ lab/queue/
 /actionforge/
 screenshot/github-recovery-codes.txt
 bonsai2/
+/photocraft/
+web/photocraft/app/
+web/photocraft/snippets/
+web/photocraft/photocraft-web-boot-*

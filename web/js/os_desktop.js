@@ -6,6 +6,7 @@ import { el, api } from "./util.js";
 import { loadCatalog, apps as catalogApps } from "./catalog.js";
 import { osBus } from "./os_bus.js";
 import { openSettingsModal } from "./settings.js";
+import { createFileManagerView } from "./file_manager.js";
 
 const GRADIENTS = [
   "linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)",
@@ -29,20 +30,22 @@ const SECTION_GLYPH = {
 
 const SPECIAL_APPS = [
   { id: "cinema-video", name: "Cinema Studio Video", route: "#/app/cinema-video", category: "video", glyph: "🎬", grad: "linear-gradient(135deg, #f43f5e 0%, #f59e0b 100%)", pinned: true },
-  { id: "__carosello__", name: "Carosello", route: "wox://carosello", category: "studio", glyph: "🎠", thumb: "/icons/carosello.png", grad: "linear-gradient(135deg, #a855f7 0%, #3b82f6 100%)", pinned: true },
+  { id: "__carosello__", name: "Carosello", route: "wox://carosello", category: "studio", glyph: "🎠", thumb: "/icons/carosello.png", grad: "linear-gradient(135deg, #a855f7 0%, #3b82f6 100%)", pinned: true, createdAt: Date.parse("2026-11-26T22:14:00+01:00") },
+  { id: "__files__", name: "File Manager", route: "wox://files", category: "system", glyph: "📁", grad: "linear-gradient(135deg, #38bdf8 0%, #2563eb 100%)", summary: "Esplora Wox OUT, ComfyUI, Documenti, Download, Video e Immagini", pinned: true, createdAt: Date.parse("2026-11-27T17:25:00+01:00") },
   { id: "cinema-studio", name: "Cinema Studio Image", route: "#/app/cinema-studio", category: "image", glyph: "📷", grad: "linear-gradient(135deg, #6366f1 0%, #06b6d4 100%)", pinned: true },
   { id: "trellis-3d", name: "3D Studio (TRELLIS)", route: "#/app/trellis-3d", category: "3d", glyph: "🧊", grad: "linear-gradient(135deg, #0ea5e9 0%, #10b981 100%)", pinned: true },
-  { id: "video-editor", name: "Video Studio Editor", route: "/editor/index.html", external: true, category: "studio", glyph: "🎞️", thumb: "/editor/icon-192.png", grad: "linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%)", pinned: true },
-  { id: "game-studio", name: "Game Studio", route: "#/game", category: "studio", glyph: "🎮", thumb: "/icons/game-studio.png", grad: "linear-gradient(135deg, #22c55e 0%, #0ea5e9 100%)", pinned: true },
+  { id: "video-editor", name: "Video Studio Editor", route: "/editor/index.html", external: true, category: "studio", glyph: "🎞️", thumb: "/editor/icon-192.png", grad: "linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%)", pinned: true, createdAt: Date.parse("2026-11-10T18:17:00+01:00") },
+  { id: "photocraft", name: "PhotoCraft", route: "/photocraft/", external: true, category: "studio", glyph: "🎨", thumb: "/icons/photocraft.png", grad: "linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)", summary: "Sistema di fotoritocco professionale a livelli, maschere, curve e PSD nativo (Rust/WebAssembly)", pinned: true, createdAt: Date.parse("2026-11-28T12:25:00+01:00") },
+  { id: "game-studio", name: "Game Studio", route: "#/game", category: "studio", glyph: "🎮", thumb: "/icons/game-studio.png", grad: "linear-gradient(135deg, #22c55e 0%, #0ea5e9 100%)", pinned: true, createdAt: Date.parse("2026-11-22T18:25:00+01:00") },
   { id: "wonderfull", name: "Wonderfull", route: "#/app/wonderfull", category: "image", glyph: "✨", grad: "linear-gradient(135deg, #ec4899 0%, #a855f7 100%)", pinned: true },
-  { id: "wox-code", name: "Wox Code", route: "#/code", category: "studio", glyph: "💻", thumb: "/icons/wox-code.png", grad: "linear-gradient(135deg, #334155 0%, #0f172a 100%)", pinned: true },
-  { id: "library", name: "Library & History", route: "#/library", category: "system", glyph: "🗂️", grad: "linear-gradient(135deg, #f59e0b 0%, #eab308 100%)", pinned: true },
-  { id: "marketing", name: "Marketing Studio", route: "#/marketing", category: "studio", glyph: "📢", grad: "linear-gradient(135deg, #fb7185 0%, #f97316 100%)", pinned: false },
-  { id: "kinetic", name: "Kinetic Typography", route: "#/kinetic", category: "studio", glyph: "🔤", grad: "linear-gradient(135deg, #38bdf8 0%, #818cf8 100%)", pinned: false },
-  { id: "layers", name: "Layers Editor", route: "#/layers", category: "studio", glyph: "📑", grad: "linear-gradient(135deg, #2dd4bf 0%, #3b82f6 100%)", pinned: false },
-  { id: "playcanvas", name: "PlayCanvas 3D", route: "/playcanvas/", external: true, category: "3d", glyph: "🕹️", grad: "linear-gradient(135deg, #f97316 0%, #ef4444 100%)", pinned: false },
-  { id: "vram", name: "VRAM & GPU Monitor", route: "#/vram", category: "system", glyph: "📊", grad: "linear-gradient(135deg, #10b981 0%, #3b82f6 100%)", pinned: false },
-  { id: "__installer__", name: "Auto Install & Options", route: "wox://installer", category: "system", glyph: "⚙️", grad: "linear-gradient(135deg, #64748b 0%, #334155 100%)", pinned: false },
+  { id: "wox-code", name: "Wox Code", route: "#/code", category: "studio", glyph: "💻", thumb: "/icons/wox-code.png", grad: "linear-gradient(135deg, #334155 0%, #0f172a 100%)", pinned: true, createdAt: Date.parse("2026-11-22T18:25:00+01:00") },
+  { id: "library", name: "Library & History", route: "#/library", category: "system", glyph: "🗂️", grad: "linear-gradient(135deg, #f59e0b 0%, #eab308 100%)", pinned: true, createdAt: Date.parse("2026-11-05T20:17:00+01:00") },
+  { id: "marketing", name: "Marketing Studio", route: "#/marketing", category: "studio", glyph: "📢", grad: "linear-gradient(135deg, #fb7185 0%, #f97316 100%)", pinned: false, createdAt: Date.parse("2026-11-22T18:25:00+01:00") },
+  { id: "kinetic", name: "Kinetic Typography", route: "#/kinetic", category: "studio", glyph: "🔤", grad: "linear-gradient(135deg, #38bdf8 0%, #818cf8 100%)", pinned: false, createdAt: Date.parse("2026-11-22T18:25:00+01:00") },
+  { id: "layers", name: "Layers Editor", route: "#/layers", category: "studio", glyph: "📑", grad: "linear-gradient(135deg, #2dd4bf 0%, #3b82f6 100%)", pinned: false, createdAt: Date.parse("2026-11-22T18:25:00+01:00") },
+  { id: "playcanvas", name: "PlayCanvas 3D", route: "/playcanvas/", external: true, category: "3d", glyph: "🕹️", grad: "linear-gradient(135deg, #f97316 0%, #ef4444 100%)", pinned: false, createdAt: Date.parse("2026-11-25T16:24:00+01:00") },
+  { id: "vram", name: "VRAM & GPU Monitor", route: "#/vram", category: "system", glyph: "📊", grad: "linear-gradient(135deg, #10b981 0%, #3b82f6 100%)", pinned: false, createdAt: Date.parse("2026-11-05T20:17:00+01:00") },
+  { id: "__installer__", name: "Auto Install & Options", route: "wox://installer", category: "system", glyph: "⚙️", grad: "linear-gradient(135deg, #64748b 0%, #334155 100%)", pinned: false, createdAt: Date.parse("2026-11-10T18:17:00+01:00") },
 ];
 
 function hashColor(str) {
@@ -91,7 +94,8 @@ export async function bootWoxOS() {
       src: app.thumb,
       alt: app.name || app.id,
       loading: "lazy",
-      style: { width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit", display: "block" },
+      draggable: "false",
+      style: { width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit", display: "block", pointerEvents: "none" },
     });
     img.onerror = () => {
       img.replaceWith(document.createTextNode(app.glyph || "⚡"));
@@ -101,7 +105,13 @@ export async function bootWoxOS() {
 
   // Build unified app directory (special apps + all catalog apps)
   const specialById = new Map(SPECIAL_APPS.map((a) => [a.id, a]));
-  const allApps = SPECIAL_APPS.map((a) => ({ ...a, thumb: a.thumb || thumbForApp(a.id) }));
+  const catalogById = new Map(catalogApps.map((a) => [a.id, a]));
+  const allApps = SPECIAL_APPS.map((a) => {
+    const catApp = catalogById.get(a.id);
+    const createdAt = catApp?.createdAt || a.createdAt || 0;
+    const updatedAt = catApp?.updatedAt || createdAt;
+    return { ...a, thumb: a.thumb || thumbForApp(a.id), createdAt, updatedAt };
+  });
   for (const a of catalogApps) {
     if (specialById.has(a.id)) continue;
     allApps.push({
@@ -113,6 +123,8 @@ export async function bootWoxOS() {
       grad: hashColor(a.id),
       thumb: thumbForApp(a.id),
       summary: a.summary || "",
+      createdAt: a.createdAt || 0,
+      updatedAt: a.updatedAt || a.createdAt || 0,
       pinned: false,
     });
   }
@@ -126,6 +138,28 @@ export async function bootWoxOS() {
   let activePopover = null;
   const sharedAssets = []; // Shared inter-window clipboard/outputs
   const pendingInjections = new Map(); // winId -> [{ item, slotId, prompt }]
+  const isLocalDesktopHost = ["localhost", "127.0.0.1", "::1"].includes(location.hostname);
+  let localNativePhotoCraftAvailable = false;
+
+  async function launchNativePhotoCraftPxc(item = null) {
+    const payload = {};
+    if (item?.path) payload.filePath = item.path;
+    const rawUrl = item?.url || item?.full || item?.src;
+    if (rawUrl) payload.imageUrl = new URL(rawUrl, location.origin).href;
+    const name = item?.fileName || item?.name || item?.file;
+    if (name) payload.fileName = name;
+    osToast(name ? `🎨 Apertura "${name}" in PhotoCraft + PxC AI...` : "🎨 Avvio PhotoCraft + PxC AI (ComfyUI)...");
+    try {
+      const res = await api("/api/photocraft/pxc/launch", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      osToast(`✔ ${res?.message || "PhotoCraft + PxC AI avviato!"}`);
+    } catch (err) {
+      osToast(`⚠️ Errore avvio PhotoCraft + PxC: ${err?.message || err}`);
+    }
+  }
 
   const savedWallpaper = localStorage.getItem("wox.os.wallpaper") || "aurora";
   const desktop = el("div", { class: "os-desktop", "data-wallpaper": savedWallpaper });
@@ -156,6 +190,19 @@ export async function bootWoxOS() {
   const clockEl = el("span", { class: "os-clock" }, "");
   const gpuPillText = el("span", {}, "GPU Ready");
   const hubBadge = el("span", {}, "⇄ Hub (0)");
+  const taskTopBadge = el("span", { class: "os-task-top-count", hidden: true }, "0");
+  const taskTopBtn = el(
+    "button",
+    { class: "os-top-btn", type: "button", title: "Mostra / Nascondi Widget Task Manager (Coda generazioni)", onclick: () => toggleTaskWidget() },
+    "📋 Task",
+    taskTopBadge
+  );
+
+  function updateTaskTopBadge(activeCount) {
+    taskTopBadge.textContent = String(activeCount);
+    taskTopBadge.hidden = activeCount <= 0;
+    taskTopBtn.classList.toggle("has-tasks", activeCount > 0);
+  }
 
   function updateClock() {
     const now = new Date();
@@ -211,6 +258,17 @@ export async function bootWoxOS() {
         "button",
         { class: "os-top-btn", type: "button", title: "Apri / Mostra App Carosello", onclick: () => toggleCaroselloWindow() },
         "🎠 Carosello"
+      ),
+      taskTopBtn,
+      el(
+        "button",
+        { class: "os-top-btn", type: "button", title: "Apri File Manager (Wox OUT, ComfyUI, Documenti, Download...)", onclick: () => toggleFileManagerWindow() },
+        "📁 File"
+      ),
+      el(
+        "button",
+        { class: "os-top-btn", type: "button", title: "Apri PhotoCraft · Fotoritocco professionale (livelli, maschere, PSD)", onclick: () => togglePhotoCraftWindow() },
+        "🎨 PhotoCraft"
       ),
       el(
         "button",
@@ -273,7 +331,20 @@ export async function bootWoxOS() {
       const saved = JSON.parse(localStorage.getItem(DOCK_STORAGE_KEY) || "null");
       if (Array.isArray(saved) && saved.length) {
         const valid = saved.filter((id) => appLookup.has(id));
-        if (valid.length) return valid;
+        if (valid.length) {
+          // Ensure newly integrated PhotoCraft appears in existing customized docks once
+          const migKey = "wox.os.dock.migrated.photocraft";
+          if (!localStorage.getItem(migKey)) {
+            localStorage.setItem(migKey, "1");
+            if (!valid.includes("photocraft") && appLookup.has("photocraft")) {
+              const veIdx = valid.indexOf("video-editor");
+              if (veIdx >= 0) valid.splice(veIdx + 1, 0, "photocraft");
+              else valid.push("photocraft");
+              localStorage.setItem(DOCK_STORAGE_KEY, JSON.stringify(valid));
+            }
+          }
+          return valid;
+        }
       }
     } catch { /* fallback to default */ }
     return [...DEFAULT_PINNED_IDS];
@@ -308,22 +379,52 @@ export async function bootWoxOS() {
   }
 
   const dockEl = el("nav", { class: "os-dock", "aria-label": "WoxOS Start Dock" });
+  let draggingDockAppId = null;
+
+  function clearDockDropIndicators() {
+    dockEl.classList.remove("drag-over");
+    for (const node of dockEl.querySelectorAll(".drop-before, .drop-after")) {
+      node.classList.remove("drop-before", "drop-after");
+    }
+  }
+
+  function resolveDockDropSlot(clientX, dragId) {
+    const btns = [...dockEl.querySelectorAll("[data-dock-app-id]")].filter(
+      (b) => b.getAttribute("data-dock-app-id") !== dragId
+    );
+    for (const btn of btns) {
+      const r = btn.getBoundingClientRect();
+      if (clientX < r.left + r.width / 2) {
+        return { beforeId: btn.getAttribute("data-dock-app-id"), indicatorEl: btn, side: "before" };
+      }
+    }
+    const lastBtn = btns[btns.length - 1] || null;
+    return { beforeId: null, indicatorEl: lastBtn, side: "after" };
+  }
+
   dockEl.addEventListener("dragover", (e) => {
     e.preventDefault();
-    if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+    if (e.dataTransfer) {
+      e.dataTransfer.dropEffect = draggingDockAppId ? "move" : "copy";
+    }
+    clearDockDropIndicators();
     dockEl.classList.add("drag-over");
+    const slot = resolveDockDropSlot(e.clientX, draggingDockAppId);
+    if (slot.indicatorEl) {
+      slot.indicatorEl.classList.add(slot.side === "before" ? "drop-before" : "drop-after");
+    }
   });
   dockEl.addEventListener("dragleave", (e) => {
-    if (!dockEl.contains(e.relatedTarget)) dockEl.classList.remove("drag-over");
+    if (!dockEl.contains(e.relatedTarget)) clearDockDropIndicators();
   });
   dockEl.addEventListener("drop", (e) => {
     e.preventDefault();
-    dockEl.classList.remove("drag-over");
-    const appId = e.dataTransfer?.getData("text/wox-app-id") || e.dataTransfer?.getData("text/plain");
-    if (!appId || !appLookup.has(appId)) return;
-    const dropTarget = e.target.closest?.("[data-dock-app-id]");
-    const beforeId = dropTarget?.getAttribute("data-dock-app-id") || null;
-    pinAppToDock(appId, beforeId && beforeId !== appId ? beforeId : null);
+    const dragId = e.dataTransfer?.getData("text/wox-app-id") || draggingDockAppId || e.dataTransfer?.getData("text/plain");
+    const slot = resolveDockDropSlot(e.clientX, dragId);
+    clearDockDropIndicators();
+    draggingDockAppId = null;
+    if (!dragId || !appLookup.has(dragId)) return;
+    pinAppToDock(dragId, slot.beforeId && slot.beforeId !== dragId ? slot.beforeId : null);
   });
 
   const dockWrap = el("div", { class: "os-dock-wrap" }, dockEl);
@@ -375,9 +476,16 @@ export async function bootWoxOS() {
               : `${app.name} · Trascina per riordinare, tasto destro per rimuovere`,
             style: { background: app.grad, padding: app.thumb ? "0" : undefined, overflow: "hidden" },
             ondragstart: (e) => {
+              draggingDockAppId = app.id;
+              e.currentTarget.classList.add("dragging");
               e.dataTransfer?.setData("text/wox-app-id", app.id);
               e.dataTransfer?.setData("text/plain", app.id);
-              if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+              if (e.dataTransfer) e.dataTransfer.effectAllowed = "copyMove";
+            },
+            ondragend: (e) => {
+              e.currentTarget.classList.remove("dragging");
+              draggingDockAppId = null;
+              clearDockDropIndicators();
             },
             oncontextmenu: (e) => {
               e.preventDefault();
@@ -487,6 +595,7 @@ export async function bootWoxOS() {
   function closeWindow(winId) {
     const rec = windows.get(winId);
     if (!rec) return;
+    try { rec.onClose?.(); } catch { /* ignore */ }
     rec.el.remove();
     windows.delete(winId);
     if (focusedWinId === winId) {
@@ -501,21 +610,21 @@ export async function bootWoxOS() {
   function tileWindows() {
     const visible = [...windows.values()].filter((w) => !w.minimized);
     if (!visible.length) return;
-    const topOffset = 82;
+    const dockReserve = 82;
     const vw = window.innerWidth;
-    const vh = window.innerHeight - 34 - topOffset - 16;
+    const vh = Math.max(300, window.innerHeight - 34 - dockReserve);
     const cols = visible.length === 1 ? 1 : visible.length <= 4 ? 2 : Math.ceil(Math.sqrt(visible.length));
     const rows = Math.ceil(visible.length / cols);
-    const pad = 10;
+    const pad = 8;
     const cellW = Math.floor((vw - pad * (cols + 1)) / cols);
-    const cellH = Math.floor((vh - pad * (rows + 1)) / rows);
+    const cellH = Math.floor((vh - pad * Math.max(0, rows - 1)) / rows);
     visible.forEach((w, idx) => {
       const c = idx % cols;
       const r = Math.floor(idx / cols);
       w.maximized = false;
       w.el.classList.remove("maximized");
       w.el.style.left = `${pad + c * (cellW + pad)}px`;
-      w.el.style.top = `${topOffset + pad + r * (cellH + pad)}px`;
+      w.el.style.top = `${r * (cellH + pad)}px`;
       w.el.style.width = `${cellW}px`;
       w.el.style.height = `${cellH}px`;
     });
@@ -525,14 +634,16 @@ export async function bootWoxOS() {
   function cascadeWindows() {
     const visible = [...windows.values()].filter((w) => !w.minimized);
     const vw = window.innerWidth;
-    const vh = window.innerHeight - 34 - 120;
+    const maxBottom = Math.max(300, (window.innerHeight - 34) - 82);
     const w = Math.min(1180, Math.floor(vw * 0.84));
-    const h = Math.min(480, Math.floor(vh * 0.62));
+    const h = Math.min(480, Math.max(260, Math.floor(maxBottom * 0.68)));
+    const maxTop = Math.max(0, maxBottom - h);
+    const maxLeft = Math.max(8, vw - w - 8);
     visible.forEach((rec, i) => {
       rec.maximized = false;
       rec.el.classList.remove("maximized");
-      rec.el.style.left = `${28 + i * 32}px`;
-      rec.el.style.top = `${110 + i * 28}px`;
+      rec.el.style.left = `${Math.min(maxLeft, 24 + i * 28)}px`;
+      rec.el.style.top = `${Math.min(maxTop, i * 24)}px`;
       rec.el.style.width = `${w}px`;
       rec.el.style.height = `${h}px`;
       focusWindow(rec.id);
@@ -630,11 +741,18 @@ export async function bootWoxOS() {
     const id = `win-${winCounter}`;
     const vw = window.innerWidth;
     const vh = window.innerHeight - 34;
+    const dockReserve = 82; // 72px bottom dock (--os-dock-h) + 10px margin
+    const maxBottom = Math.max(300, vh - dockReserve);
+    const maxH = Math.max(260, maxBottom);
     const w = Math.min(width || 650, vw - 16);
-    const h = Math.min(height || 1005, vh - 84);
+    const h = Math.min(height || 1005, maxH);
     const offset = ((winCounter - 1) % 6) * 22;
-    const l = left !== undefined ? left : Math.max(8, Math.floor((vw - w) / 2) + offset);
-    const t = top !== undefined ? top : Math.max(8, 12 + offset);
+    const maxLeft = Math.max(8, vw - w - 8);
+    const desiredL = left !== undefined ? left : Math.floor((vw - w) / 2) + offset;
+    const l = Math.max(8, Math.min(maxLeft, desiredL));
+    const maxTop = Math.max(0, maxBottom - h);
+    const desiredT = top !== undefined ? top : 0;
+    const t = Math.max(0, Math.min(maxTop, desiredT));
 
     const actions = [];
     if (onSend) {
@@ -714,7 +832,19 @@ export async function bootWoxOS() {
 
   function openAppWindow(appId, opts = {}) {
     if (appId === "__carosello__") return toggleCaroselloWindow();
+    if (appId === "__task__") return toggleTaskWidget();
+    if (appId === "__files__") return toggleFileManagerWindow();
     if (appId === "__installer__") { openSettingsModal({ tab: "installer" }); return null; }
+    if (appId === "photocraft" && !opts.newWindow) {
+      const existingPc = [...windows.values()].find((w) => w.appId === "photocraft");
+      if (existingPc) {
+        if (existingPc.minimized) restoreWindow(existingPc.id);
+        focusWindow(existingPc.id);
+        if (opts.inject) deliverToWindow(existingPc, opts.inject);
+        return existingPc;
+      }
+      warmPhotoCraftWasm();
+    }
     const info = appLookup.get(appId) || {
       id: appId,
       name: appId,
@@ -738,16 +868,25 @@ export async function bootWoxOS() {
       allow: "clipboard-read; clipboard-write; autoplay; microphone; camera; fullscreen",
     });
 
+    const defaultW = info.id === "photocraft" ? Math.max(1220, window.innerWidth - 28)
+      : info.id === "cinema-video" ? 576
+      : info.id === "library" ? 1040
+      : 650;
+    const defaultH = info.id === "photocraft" ? Math.max(760, window.innerHeight - 108)
+      : info.id === "cinema-video" ? 788 : 1005;
+    const defaultLeft = info.id === "photocraft" ? 14 : opts.left;
+    const defaultTop = info.id === "photocraft" ? 38 : opts.top;
+
     const rec = createWindowFrame({
       appId: info.id,
       title: info.name,
       displayUrl,
       glyph: info.glyph,
       grad: info.grad,
-      width: opts.width ?? 650,
-      height: opts.height ?? 1005,
-      left: opts.left,
-      top: opts.top,
+      width: opts.width ?? defaultW,
+      height: opts.height ?? defaultH,
+      left: defaultLeft,
+      top: defaultTop,
       bodyNode: iframe,
       iframe,
       onSend: (anchor, winId) => openSendWindowPopover(anchor, winId),
@@ -762,7 +901,7 @@ export async function bootWoxOS() {
 
     iframe.addEventListener("load", () => {
       rec.iframeLoaded = true;
-      if (info.external) {
+      if (info.external && info.id !== "photocraft") {
         const queued = pendingInjections.get(rec.id);
         if (queued?.length) {
           pendingInjections.delete(rec.id);
@@ -774,6 +913,17 @@ export async function bootWoxOS() {
     });
 
     return rec;
+  }
+
+  function togglePhotoCraftWindow() {
+    const existing = [...windows.values()].find((w) => w.appId === "photocraft");
+    if (existing) {
+      if (existing.minimized) restoreWindow(existing.id);
+      else if (focusedWinId === existing.id) minimizeWindow(existing.id);
+      else focusWindow(existing.id);
+      return existing;
+    }
+    return openAppWindow("photocraft");
   }
 
   // ---- STANDALONE APP CAROSELLO (floating, draggable, resizable) ----
@@ -797,10 +947,12 @@ export async function bootWoxOS() {
         stageEl.replaceChildren(el("div", { style: { color: "var(--os-muted)", fontSize: "13px" } }, "Nessun media generato ancora. Genera un video o un'immagine e apparirà qui!"));
         infoEl.textContent = "Carosello vuoto";
         countEl.textContent = "0/0";
+        if (photoBtn) photoBtn.hidden = true;
         return;
       }
       idx = ((idx % items.length) + items.length) % items.length;
       const it = items[idx];
+      if (photoBtn) photoBtn.hidden = it.type !== "image";
       const media = it.type === "video"
         ? el("video", { class: "os-car-media", src: it.url, controls: true, autoplay: true, muted: true, loop: true, playsinline: true })
         : it.type === "audio"
@@ -839,6 +991,23 @@ export async function bootWoxOS() {
         infoEl.textContent = "Impossibile caricare la cronologia";
       }
     }
+
+    const photoBtn = el(
+      "button",
+      {
+        class: "os-widget-btn",
+        type: "button",
+        title: "Apri e ritocca questa immagine in PhotoCraft",
+        onclick: () => {
+          const it = items[idx];
+          if (!it) return;
+          const existing = [...windows.values()].find((w) => w.appId === "photocraft");
+          if (existing) void importIntoPhotoCraftWindow(existing, it);
+          else openAppWindow("photocraft", { inject: { item: it } });
+        },
+      },
+      "🎨 PhotoCraft"
+    );
 
     const editorBtn = el(
       "button",
@@ -881,7 +1050,7 @@ export async function bootWoxOS() {
       "div",
       { class: "os-carousel-app" },
       stageEl,
-      el("div", { class: "os-car-bar" }, countEl, infoEl, el("div", { class: "os-widget-actions" }, editorBtn, sendBtn, refreshBtn))
+      el("div", { class: "os-car-bar" }, countEl, infoEl, el("div", { class: "os-widget-actions" }, photoBtn, editorBtn, sendBtn, refreshBtn))
     );
 
     const rec = createWindowFrame({
@@ -902,6 +1071,461 @@ export async function bootWoxOS() {
     return rec;
   }
 
+  // ---- PERSISTENT DESKTOP WIDGET TASK MANAGER (Draggable, Resizable, Expandable, Exact Task Look) ----
+  const TASK_TERMINAL = new Set(["succeeded", "failed", "canceled", "expired", "lost"]);
+  const isTaskActive = (r) => r && !TASK_TERMINAL.has(r.status);
+
+  let taskAllRuns = [];
+  let taskStatusTab = "active"; // active | done | failed
+  let taskMediaFilter = "all";  // all | video | image | other
+  let taskPollTimer = null;
+  let taskPreviewBust = Date.now();
+
+  const taskWidgetBadge = el("span", { class: "os-task-top-count", hidden: true }, "0");
+  const taskListEl = el("div", { class: "os-task-list" }, el("div", { class: "os-task-empty" }, "Caricamento coda generazioni..."));
+  const taskTabsWrap = el("div", { class: "os-task-tabs" });
+  const taskFilterWrap = el("div", { class: "os-lib-filters" });
+  const taskSummaryEl = el("span", { class: "os-task-summary" }, "In ascolto...");
+  const taskStopAllBtn = el("button", {
+    class: "os-widget-btn danger",
+    type: "button",
+    hidden: true,
+    title: "Annulla tutte le generazioni in coda o in corso",
+    onclick: async () => {
+      const actives = taskAllRuns.filter(isTaskActive);
+      if (!actives.length) return;
+      taskStopAllBtn.disabled = true;
+      await Promise.allSettled(actives.map((r) => api(`/api/history/${encodeURIComponent(r.id)}/cancel`, { method: "POST" })));
+      taskStopAllBtn.disabled = false;
+      osToast(`⏹ Annullate ${actives.length} generazioni`);
+      refreshTaskWidget();
+    },
+  }, "⏹ Ferma tutti");
+
+  function inferTaskMediaKind(run) {
+    const outType = run.outputs?.[0]?.type;
+    if (outType === "video") return "video";
+    if (outType === "image") return "image";
+    if (outType === "audio" || outType === "mesh" || outType === "3d") return "other";
+    const cat = catalogById.get(run.app);
+    const sec = cat?.section || appLookup.get(run.app)?.category || "";
+    if (sec === "video") return "video";
+    if (sec === "image") return "image";
+    return "other";
+  }
+
+  function fmtTaskElapsed(run) {
+    if (run.seconds != null && Number.isFinite(Number(run.seconds))) {
+      const s = Math.max(0, Math.round(Number(run.seconds)));
+      return s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`;
+    }
+    const startIso = run.started || run.created;
+    if (!startIso) return "";
+    const s = Math.max(0, Math.floor((Date.now() - Date.parse(startIso)) / 1000));
+    if (!Number.isFinite(s)) return "";
+    return s >= 60 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${s}s`;
+  }
+
+  function taskProgressOf(run) {
+    const p = run.progress;
+    if (p?.step && p?.steps) {
+      const pct = Math.max(0, Math.min(100, Math.round((p.step / p.steps) * 100)));
+      return { pct, label: `Step ${p.step}/${p.steps} · ${pct}%`, determinate: true };
+    }
+    if (p?.value > 0) {
+      const pct = Math.max(0, Math.min(100, Math.round(p.value * 100)));
+      return { pct, label: `${pct}%`, determinate: true };
+    }
+    return { pct: 0, label: "", determinate: false };
+  }
+
+  function taskStatusMeta(run) {
+    if (run.status === "running") return { cls: "running", text: "In generazione" };
+    if (run.status === "queued") return { cls: "queued", text: run.queue ? `In coda #${run.queue}` : "In coda" };
+    if (run.status === "starting") return { cls: "starting", text: "Avvio..." };
+    if (run.status === "succeeded") return { cls: "done", text: "Completato" };
+    if (run.status === "canceled") return { cls: "canceled", text: "Annullato" };
+    return { cls: "failed", text: "Errore" };
+  }
+
+  function taskParamsLine(run) {
+    const v = run.values || {};
+    const parts = [];
+    if (v.aspect) parts.push(String(v.aspect));
+    if (v.resolution) parts.push(`${v.resolution}p`);
+    if (v.seconds) parts.push(`${v.seconds}s`);
+    if (v.steps) parts.push(`${v.steps} step`);
+    const elapsed = fmtTaskElapsed(run);
+    if (elapsed) parts.push(`⏱ ${elapsed}`);
+    return parts.join(" · ");
+  }
+
+  function renderTaskControls(activeList, doneList, failedList) {
+    const tabDefs = [
+      ["active", `In coda / In corso (${activeList.length})`],
+      ["done", `Completati (${doneList.length})`],
+      ["failed", `Falliti (${failedList.length})`],
+    ];
+    taskTabsWrap.replaceChildren(
+      ...tabDefs.map(([id, lbl]) =>
+        el("button", {
+          class: `os-task-tab${taskStatusTab === id ? " active" : ""}`,
+          type: "button",
+          onclick: () => { taskStatusTab = id; renderTaskWidget(); },
+        }, lbl)
+      )
+    );
+
+    const filterDefs = [
+      ["all", "Tutti"],
+      ["video", "🎬 Video"],
+      ["image", "🖼️ Foto"],
+      ["other", "🧊 3D/Audio"],
+    ];
+    taskFilterWrap.replaceChildren(
+      ...filterDefs.map(([id, lbl]) =>
+        el("button", {
+          class: `os-lib-tab${taskMediaFilter === id ? " active" : ""}`,
+          type: "button",
+          onclick: () => { taskMediaFilter = id; renderTaskWidget(); },
+        }, lbl)
+      )
+    );
+
+    taskStopAllBtn.hidden = activeList.length === 0;
+    taskWidgetBadge.textContent = String(activeList.length);
+    taskWidgetBadge.hidden = activeList.length <= 0;
+    const runningCount = activeList.filter((r) => r.status === "running").length;
+    const queuedCount = activeList.length - runningCount;
+    taskSummaryEl.textContent = activeList.length
+      ? `${runningCount} in corso · ${queuedCount} in coda`
+      : "Nessuna generazione attiva";
+  }
+
+  function buildTaskThumb(run, kind) {
+    const out = run.outputs?.[0];
+    if (out?.url && (out.type === "image" || out.type === "video")) {
+      if (out.type === "video") {
+        return el("video", { src: `${out.url}#t=0.1`, muted: true, playsinline: true, preload: "metadata" });
+      }
+      return el("img", { src: out.url, alt: out.name || run.app, loading: "lazy" });
+    }
+    if (run.status === "running" && run.preview) {
+      const sep = run.preview.includes("?") ? "&" : "?";
+      return el("img", { src: `${run.preview}${sep}t=${taskPreviewBust}`, alt: "Anteprima live" });
+    }
+    const inp = (run.inputs || []).find((i) => i?.url && (i.type === "image" || i.type === "video"));
+    if (inp) {
+      return inp.type === "video"
+        ? el("video", { src: `${inp.url}#t=0.1`, muted: true, playsinline: true, preload: "metadata" })
+        : el("img", { src: inp.url, alt: inp.name || "Input", loading: "lazy" });
+    }
+    const appInfo = appLookup.get(run.app);
+    if (appInfo?.thumb) return el("img", { src: appInfo.thumb, alt: appInfo.name, loading: "lazy" });
+    const glyph = kind === "video" ? "🎬" : kind === "image" ? "🖼️" : appInfo?.glyph || "⚡";
+    return el("div", { class: "os-task-thumb-ph" }, glyph);
+  }
+
+  function renderTaskWidget() {
+    const activeList = taskAllRuns
+      .filter(isTaskActive)
+      .sort((a, b) => {
+        const rank = (s) => (s === "running" ? 0 : s === "starting" ? 1 : 2);
+        return rank(a.status) - rank(b.status)
+          || (a.queue ?? 9999) - (b.queue ?? 9999)
+          || Date.parse(a.created || 0) - Date.parse(b.created || 0);
+      });
+    const doneList = taskAllRuns.filter((r) => r.status === "succeeded").slice(0, 30);
+    const failedList = taskAllRuns.filter((r) => r.status !== "succeeded" && !isTaskActive(r)).slice(0, 30);
+
+    updateTaskTopBadge(activeList.length);
+    renderTaskControls(activeList, doneList, failedList);
+
+    const source = taskStatusTab === "active" ? activeList : taskStatusTab === "done" ? doneList : failedList;
+    const filtered = source.filter((r) => taskMediaFilter === "all" || inferTaskMediaKind(r) === taskMediaFilter);
+
+    if (!filtered.length) {
+      const msg = taskStatusTab === "active"
+        ? "Nessuna immagine o video in coda al momento."
+        : taskStatusTab === "done"
+          ? "Nessuna generazione completata in questo filtro."
+          : "Nessun task fallito o annullato.";
+      taskListEl.replaceChildren(
+        el("div", { class: "os-task-empty" },
+          el("div", { class: "os-task-empty-ic" }, taskStatusTab === "active" ? "✨" : "📋"),
+          el("div", { style: { fontWeight: "600", color: "var(--os-text)" } }, msg),
+          taskStatusTab === "active"
+            ? el("div", { class: "os-task-empty-sub" }, "Quando avvii una generazione in Cinema Studio Video, Immagini o qualsiasi altra app, apparirà qui in tempo reale con stato, avanzamento e pulsante Annulla.")
+            : null,
+          taskStatusTab === "active"
+            ? el("div", { class: "os-task-empty-acts" },
+                el("button", { class: "os-widget-btn", type: "button", onclick: () => openAppWindow("cinema-video") }, "🎬 Apri Cinema Video"),
+                el("button", { class: "os-widget-btn", type: "button", onclick: () => openAppWindow("cinema-studio") }, "📷 Apri Cinema Image")
+              )
+            : null
+        )
+      );
+      return;
+    }
+
+    const cards = filtered.map((run) => {
+      const kind = inferTaskMediaKind(run);
+      const appInfo = appLookup.get(run.app);
+      const appName = appInfo?.name || catalogById.get(run.app)?.name || run.app;
+      const st = taskStatusMeta(run);
+      const prog = taskProgressOf(run);
+      const promptText = String(run.values?.prompt || run.values?.line || run.values?.text || "").trim();
+      const kindBadge = kind === "video" ? "🎬 Video" : kind === "image" ? "🖼️ Immagine" : "🧊 3D/Audio";
+      const active = isTaskActive(run);
+
+      const actions = [];
+      if (active) {
+        actions.push(
+          el("button", {
+            class: "os-widget-btn danger",
+            type: "button",
+            title: "Interrompi / rimuovi dalla coda",
+            onclick: async (e) => {
+              e.currentTarget.disabled = true;
+              try {
+                await api(`/api/history/${encodeURIComponent(run.id)}/cancel`, { method: "POST" });
+                osToast(`⏹ Annullato: ${appName}`);
+                refreshTaskWidget();
+              } catch (err) {
+                osToast(`Errore annullamento: ${err?.message || err}`);
+                e.currentTarget.disabled = false;
+              }
+            },
+          }, "⏹ Annulla"),
+          el("button", {
+            class: "os-widget-btn",
+            type: "button",
+            title: `Apri ${appName}`,
+            onclick: () => openAppWindow(run.app),
+          }, "↗ App")
+        );
+      } else if (run.status === "succeeded" && run.outputs?.[0]) {
+        const out = run.outputs[0];
+        const itemPayload = {
+          runId: run.id,
+          url: out.url || `/api/history/${run.id}/files/${out.file}`,
+          name: out.name || out.file,
+          type: out.type || kind,
+          appId: run.app,
+          appName,
+        };
+        actions.push(
+          el("button", {
+            class: "os-widget-btn",
+            type: "button",
+            onclick: () => openLibLightbox(itemPayload),
+          }, "👁 Apri")
+        );
+        if (itemPayload.type === "image") {
+          actions.push(
+            el("button", {
+              class: "os-widget-btn",
+              type: "button",
+              title: "Apri e ritocca in PhotoCraft",
+              onclick: () => {
+                const pc = [...windows.values()].find((w) => w.appId === "photocraft");
+                if (pc) { focusWindow(pc.id); deliverToWindow(pc, { item: itemPayload }); }
+                else openAppWindow("photocraft", { inject: { item: itemPayload } });
+              },
+            }, "🎨 PhotoCraft")
+          );
+        }
+        if (itemPayload.type === "video" || itemPayload.type === "image" || itemPayload.type === "audio") {
+          actions.push(
+            el("button", {
+              class: "os-widget-btn",
+              type: "button",
+              title: "Invia a Video Studio Editor",
+              onclick: () => {
+                const ed = [...windows.values()].find((w) => w.appId === "video-editor");
+                if (ed) { focusWindow(ed.id); deliverToWindow(ed, { item: itemPayload }); }
+                else openAppWindow("video-editor", { inject: { item: itemPayload } });
+              },
+            }, "🎞️ Editor")
+          );
+        }
+      } else {
+        actions.push(
+          el("button", { class: "os-widget-btn", type: "button", onclick: () => openAppWindow(run.app) }, "↗ Riprova"),
+          el("button", {
+            class: "os-widget-btn",
+            type: "button",
+            title: "Elimina dalla lista",
+            onclick: async () => {
+              await api(`/api/history/${encodeURIComponent(run.id)}`, { method: "DELETE" }).catch(() => {});
+              refreshTaskWidget();
+            },
+          }, "🗑")
+        );
+      }
+
+      const progressNode = active
+        ? el("div", { class: "os-task-prog-wrap" },
+            el("div", { class: `os-task-bar${prog.determinate ? "" : " indet"}` },
+              el("i", { style: prog.determinate ? { width: `${prog.pct}%` } : {} })
+            ),
+            prog.label ? el("span", { class: "os-task-prog-lbl" }, prog.label) : null
+          )
+        : null;
+
+      return el(
+        "article",
+        { class: `os-task-card is-${st.cls}` },
+        el("div", { class: "os-task-thumb" },
+          buildTaskThumb(run, kind),
+          active ? el("span", { class: "os-task-spinner" }) : null
+        ),
+        el("div", { class: "os-task-info" },
+          el("div", { class: "os-task-top" },
+            el("span", { class: "os-task-app" }, appName),
+            el("span", { class: "os-task-kind" }, kindBadge),
+            el("span", { class: `os-task-pill is-${st.cls}` }, st.text)
+          ),
+          promptText
+            ? el("div", { class: "os-task-prompt", title: promptText }, promptText)
+            : run.error
+              ? el("div", { class: "os-task-err", title: run.error }, run.error)
+              : el("div", { class: "os-task-prompt muted" }, run.inputs?.[0]?.name || "Elaborazione media"),
+          progressNode,
+          el("div", { class: "os-task-foot" },
+            el("span", { class: "os-task-meta" }, taskParamsLine(run)),
+            el("div", { class: "os-task-acts" }, ...actions)
+          )
+        )
+      );
+    });
+
+    taskListEl.replaceChildren(...cards);
+  }
+
+  async function refreshTaskWidget() {
+    clearTimeout(taskPollTimer);
+    try {
+      const res = await api("/api/history");
+      taskAllRuns = Array.isArray(res) ? res : (res?.entries || res?.items || res?.runs || []);
+      taskPreviewBust = Date.now();
+      renderTaskWidget();
+    } catch {
+      taskSummaryEl.textContent = "Errore lettura coda";
+    }
+    const hasActive = taskAllRuns.some(isTaskActive);
+    taskPollTimer = setTimeout(refreshTaskWidget, hasActive ? 1500 : 3500);
+  }
+
+  const taskHead = el(
+    "div",
+    { class: "os-widget-head" },
+    el("div", { class: "os-widget-title" }, "📋 TASK MANAGER ", taskWidgetBadge),
+    el(
+      "div",
+      { class: "os-widget-actions" },
+      taskStopAllBtn,
+      el("button", { class: "os-widget-btn", type: "button", title: "Aggiorna subito", onclick: () => refreshTaskWidget() }, "↻"),
+      el("button", { class: "os-widget-btn", type: "button", title: "Espandi / Ripristina", onclick: () => taskWidget.classList.toggle("maximized") }, "⤢"),
+      el("button", { class: "os-widget-btn", type: "button", title: "Nascondi Widget Task", onclick: () => { taskWidget.style.display = "none"; taskWidget.classList.remove("maximized"); } }, "✕")
+    )
+  );
+
+  const taskBody = el(
+    "div",
+    { class: "os-task-app" },
+    el("div", { class: "os-task-head" },
+      el("div", { class: "os-task-head-row" }, taskTabsWrap),
+      el("div", { class: "os-task-head-row" }, taskFilterWrap, taskSummaryEl)
+    ),
+    taskListEl
+  );
+
+  const taskWidget = el(
+    "section",
+    {
+      class: "os-widget os-task-widget",
+      "aria-label": "Widget Task Manager",
+      style: { right: "16px", top: "48px", width: "520px", height: "420px" },
+    },
+    taskHead,
+    taskBody
+  );
+
+  function toggleTaskWidget(forceShow = false) {
+    const isHidden = taskWidget.style.display === "none";
+    if (isHidden || forceShow) {
+      taskWidget.style.display = "";
+      widgetZTop = widgetZTop >= 50 ? 11 : widgetZTop + 1;
+      taskWidget.style.zIndex = String(widgetZTop);
+      refreshTaskWidget();
+    } else {
+      taskWidget.style.display = "none";
+      taskWidget.classList.remove("maximized");
+    }
+    return null;
+  }
+
+  refreshTaskWidget();
+  osBus.on((msg) => {
+    if (msg.type === "wox:task-updated" || msg.type === "wox:generation-done") refreshTaskWidget();
+  });
+
+  // ---- STANDALONE APP FILE MANAGER (Wox OUT / ComfyUI / Documents / Downloads / Video / Immagini) ----
+  function toggleFileManagerWindow() {
+    const existing = [...windows.values()].find((w) => w.appId === "__files__");
+    if (existing) {
+      if (existing.minimized) restoreWindow(existing.id);
+      else if (focusedWinId === existing.id) minimizeWindow(existing.id);
+      else focusWindow(existing.id);
+      return existing;
+    }
+
+    const fm = createFileManagerView({
+      onToast: (msg) => osToast(msg),
+      onSendToEditor: (item) => {
+        const ed = [...windows.values()].find((w) => w.appId === "video-editor");
+        if (ed) {
+          focusWindow(ed.id);
+          deliverToWindow(ed, { item });
+        } else {
+          openAppWindow("video-editor", { inject: { item } });
+        }
+      },
+      onSendToPhotoCraft: (item) => {
+        const pc = [...windows.values()].find((w) => w.appId === "photocraft");
+        if (pc) {
+          focusWindow(pc.id);
+          deliverToWindow(pc, { item });
+        } else {
+          openAppWindow("photocraft", { inject: { item } });
+        }
+      },
+      onSendToPhotoCraftPxc: (item) => {
+        const pc = [...windows.values()].find((w) => w.appId === "photocraft");
+        if (pc) {
+          focusWindow(pc.id);
+          deliverToWindow(pc, { item });
+        } else {
+          openAppWindow("photocraft", { inject: { item } });
+        }
+      },
+    });
+
+    const rec = createWindowFrame({
+      appId: "__files__",
+      title: "File Manager",
+      displayUrl: "WoxOS ▸ File Manager",
+      glyph: "📁",
+      grad: "linear-gradient(135deg, #38bdf8 0%, #2563eb 100%)",
+      width: 980,
+      height: 760,
+      bodyNode: fm.node,
+    });
+    rec.onClose = () => fm.dispose();
+    return rec;
+  }
+
   // ---- macOS FINDER-STYLE APPLICATIONS WINDOW ----
   function toggleApplicationsWindow() {
     const existing = [...windows.values()].find((w) => w.appId === "__applications__");
@@ -912,12 +1536,13 @@ export async function bootWoxOS() {
       return;
     }
 
-    let activeCat = "all";
+    let activeCat = "new";
     let searchQ = "";
     let viewMode = "grid";
     let iconSize = 64;
 
     const categories = [
+      { id: "new", label: "New", icon: "🆕" },
       { id: "all", label: "Applications", icon: "🅰️" },
       { id: "video", label: "Video & Cinema", icon: "🎬" },
       { id: "image", label: "Image & Photo", icon: "🖼️" },
@@ -928,23 +1553,38 @@ export async function bootWoxOS() {
     ];
 
     const gridEl = el("div", { class: "os-finder-grid" });
-    const titleEl = el("span", { class: "os-finder-title" }, "Applications");
+    const titleEl = el("span", { class: "os-finder-title" }, "New · Più recenti");
     const statusText = el("span", {}, "");
     const navWrap = el("div", { class: "os-finder-nav" });
 
+    function formatAppDate(ts) {
+      if (!ts) return "";
+      try {
+        return new Date(ts).toLocaleDateString("it-IT", { day: "2-digit", month: "short", year: "numeric" });
+      } catch {
+        return "";
+      }
+    }
+
     function filtered() {
       const q = searchQ.trim().toLowerCase();
-      return allApps.filter((a) => {
-        if (activeCat !== "all" && a.category !== activeCat) return false;
+      const list = allApps.filter((a) => {
+        if (activeCat !== "all" && activeCat !== "new" && a.category !== activeCat) return false;
         if (!q) return true;
         return a.name.toLowerCase().includes(q) || a.id.toLowerCase().includes(q) || (a.summary || "").toLowerCase().includes(q);
       });
+      if (activeCat === "new") {
+        list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)
+          || (b.updatedAt || 0) - (a.updatedAt || 0)
+          || a.name.localeCompare(b.name));
+      }
+      return list;
     }
 
     function renderSidebar() {
       navWrap.replaceChildren(
         ...categories.map((c) => {
-          const count = c.id === "all" ? allApps.length : allApps.filter((a) => a.category === c.id).length;
+          const count = c.id === "all" || c.id === "new" ? allApps.length : allApps.filter((a) => a.category === c.id).length;
           return el(
             "button",
             {
@@ -952,7 +1592,7 @@ export async function bootWoxOS() {
               type: "button",
               onclick: () => {
                 activeCat = c.id;
-                titleEl.textContent = c.label;
+                titleEl.textContent = c.id === "new" ? "New · Più recenti" : c.label;
                 renderSidebar();
                 renderGrid();
               },
@@ -967,19 +1607,21 @@ export async function bootWoxOS() {
 
     function renderGrid() {
       const list = filtered();
+      const isNewView = activeCat === "new";
       gridEl.classList.toggle("list-mode", viewMode === "list");
       gridEl.style.setProperty("--os-icon-size", `${iconSize}px`);
       gridEl.style.setProperty("--os-icon-cell", `${Math.max(88, iconSize + 40)}px`);
 
       gridEl.replaceChildren(
-        ...list.map((app) =>
-          el(
+        ...list.map((app) => {
+          const dateLabel = isNewView ? formatAppDate(app.createdAt) : "";
+          return el(
             "button",
             {
               class: "os-app-tile",
               type: "button",
               draggable: "true",
-              title: `${app.name}${app.summary ? ` — ${app.summary}` : ""} (Trascina nella barra Start in basso per fissarla)`,
+              title: `${app.name}${dateLabel ? ` (${dateLabel})` : ""}${app.summary ? ` — ${app.summary}` : ""} (Trascina nella barra Start in basso per fissarla)`,
               ondragstart: (e) => {
                 e.dataTransfer?.setData("text/wox-app-id", app.id);
                 e.dataTransfer?.setData("text/plain", app.id);
@@ -991,11 +1633,17 @@ export async function bootWoxOS() {
             },
             el("div", { class: "os-app-squircle", style: { background: app.grad } }, appIconContent(app)),
             el("span", { class: "os-app-name" }, app.name),
-            viewMode === "list" ? el("span", { class: "os-app-sub" }, app.category) : null
-          )
-        )
+            viewMode === "list"
+              ? el("span", { class: "os-app-sub" }, isNewView && dateLabel ? `${dateLabel} · ${app.category}` : app.category)
+              : isNewView && dateLabel
+                ? el("span", { class: "os-app-date" }, dateLabel)
+                : null
+          );
+        })
       );
-      statusText.textContent = `${list.length} items · WoxOS Applications`;
+      statusText.textContent = isNewView
+        ? `${list.length} items · Più nuove → più vecchie`
+        : `${list.length} items · WoxOS Applications`;
     }
 
     const searchInput = el("input", {
@@ -1131,10 +1779,58 @@ export async function bootWoxOS() {
     }
   }
 
+  async function importIntoPhotoCraftWindow(targetRec, item) {
+    if (!targetRec?.iframe || !item) return;
+    focusWindow(targetRec.id);
+    const rawUrl = item.url || item.full || item.src;
+    if (!rawUrl) {
+      osToast("Nessuna immagine trovata da inviare a PhotoCraft");
+      return;
+    }
+    const absUrl = new URL(rawUrl, location.origin).href;
+    const name = item.fileName || item.name || item.file || "immagine.png";
+    const mime = item.mime || (name.toLowerCase().endsWith(".psd") || name.toLowerCase().endsWith(".psb")
+      ? "image/vnd.adobe.photoshop"
+      : name.toLowerCase().endsWith(".jpg") || name.toLowerCase().endsWith(".jpeg")
+        ? "image/jpeg"
+        : name.toLowerCase().endsWith(".webp")
+          ? "image/webp"
+          : "image/png");
+    const txId = `pc-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+    osToast(`🎨 Caricamento "${name}" in PhotoCraft...`);
+
+    const runImport = async () => {
+      try {
+        const win = targetRec.iframe?.contentWindow;
+        if (typeof win?.__woxPhotoCraftImport === "function") {
+          const ok = await win.__woxPhotoCraftImport({ url: absUrl, name, mime, txId });
+          if (ok) return;
+        }
+      } catch (err) {
+        console.warn("[WoxOS] direct PhotoCraft import fallback:", err);
+      }
+      targetRec.iframe?.contentWindow?.postMessage(
+        { type: "WOX_PHOTOCRAFT_IMPORT", url: absUrl, name, mime, txId },
+        "*"
+      );
+    };
+
+    if (targetRec.iframeLoaded) {
+      await runImport();
+    } else {
+      targetRec.iframe.addEventListener("load", () => setTimeout(runImport, 400), { once: true });
+    }
+  }
+
   function deliverToWindow(targetRec, payload) {
     if (!targetRec?.iframe) return;
     if (targetRec.appId === "video-editor" && payload?.item) {
       void importIntoVideoEditorWindow(targetRec, payload.item);
+      return;
+    }
+    if (targetRec.appId === "photocraft" && payload?.item) {
+      void importIntoPhotoCraftWindow(targetRec, payload.item);
       return;
     }
     osBus.sendToFrame(targetRec.iframe, {
@@ -1187,6 +1883,23 @@ export async function bootWoxOS() {
             },
             el("span", {}, target.glyph),
             el("span", {}, `Invia a ${target.title}`)
+          )
+        );
+      }
+      if (!others.some((w) => w.appId === "photocraft") && (!asset.type || asset.type === "image")) {
+        list.append(
+          el(
+            "button",
+            {
+              class: "os-pop-item",
+              type: "button",
+              onclick: () => {
+                closeOsPopover();
+                openAppWindow("photocraft", { inject: { item: asset } });
+              },
+            },
+            el("span", {}, "🎨"),
+            el("span", {}, "Apri & Invia a PhotoCraft")
           )
         );
       }
@@ -1366,6 +2079,16 @@ export async function bootWoxOS() {
       } else {
         openAppWindow(msg.appId, { inject: msg.inject || null });
       }
+    } else if (msg.type === "wox:send-to-photocraft" && msg.item) {
+      sharedAssets.unshift(msg.item);
+      if (sharedAssets.length > 20) sharedAssets.pop();
+      updateHubBadge();
+      const existing = [...windows.values()].find((w) => w.appId === "photocraft");
+      if (existing) {
+        void importIntoPhotoCraftWindow(existing, msg.item);
+      } else {
+        openAppWindow("photocraft", { inject: { item: msg.item } });
+      }
     } else if (msg.type === "wox:send-to-editor" && msg.item) {
       sharedAssets.unshift(msg.item);
       if (sharedAssets.length > 20) sharedAssets.pop();
@@ -1399,6 +2122,16 @@ export async function bootWoxOS() {
         }
       }
       osToast(`✨ Nuovo output pronto (${msg.item.appName || "WoxOS"}) — condiviso con tutte le finestre`);
+    }
+  });
+
+  window.addEventListener("message", (ev) => {
+    if (ev.data?.type === "WOX_PHOTOCRAFT_IMPORT_SUCCESS") {
+      osToast(`✔ "${ev.data.name || "Immagine"}" aperto in PhotoCraft!`);
+    } else if (ev.data?.type === "WOX_PHOTOCRAFT_PXC_LAUNCHED") {
+      osToast(`✨ ${ev.data.message || "PhotoCraft + PxC AI (ComfyUI) avviato!"}`);
+    } else if (ev.data?.type === "WOX_PHOTOCRAFT_IMPORT_ERROR") {
+      osToast(`⚠️ Errore apertura in PhotoCraft: ${ev.data.error || "riprova trascinando il file"}`);
     }
   });
 
@@ -1922,6 +2655,7 @@ export async function bootWoxOS() {
     libGridEl
   );
   makeWidgetMovableAndResizable(libWidget, libHead);
+  makeWidgetMovableAndResizable(taskWidget, taskHead);
 
   // Restore custom wallpaper if set
   const savedCustomWp = localStorage.getItem("wox.os.wallpaperCustom");
@@ -2086,6 +2820,7 @@ export async function bootWoxOS() {
           "div",
           { class: "os-prefs-row" },
           widgetToggleBtn("Libreria", libWidget),
+          widgetToggleBtn("Task Manager", taskWidget),
           widgetToggleBtn("GPU Monitor", gpuWidget),
           widgetToggleBtn("Shell Live", shellWidget)
         )
@@ -2186,6 +2921,7 @@ export async function bootWoxOS() {
       pinnedApps: [...pinnedAppIds],
       widgets: {
         library: snapshotWidget(libWidget),
+        task: snapshotWidget(taskWidget),
         gpu: snapshotWidget(gpuWidget),
         shell: snapshotWidget(shellWidget),
       },
@@ -2230,6 +2966,7 @@ export async function bootWoxOS() {
     // 2. Restore desktop widgets geometry & visibility
     if (layout.widgets) {
       applyWidgetSnapshot(libWidget, layout.widgets.library);
+      applyWidgetSnapshot(taskWidget, layout.widgets.task);
       applyWidgetSnapshot(gpuWidget, layout.widgets.gpu);
       applyWidgetSnapshot(shellWidget, layout.widgets.shell);
     }
@@ -2248,6 +2985,11 @@ export async function bootWoxOS() {
         rec = [...windows.values()].find((w) => w.appId === "__applications__");
       } else if (sw.appId === "__carosello__") {
         rec = toggleCaroselloWindow();
+      } else if (sw.appId === "__task__") {
+        toggleTaskWidget(true);
+        rec = null;
+      } else if (sw.appId === "__files__") {
+        rec = toggleFileManagerWindow();
       } else if (sw.appId === "__desktop_prefs__") {
         rec = openDesktopOptionsWindow();
       } else if (sw.appId && sw.appId !== "__installer__") {
@@ -2259,12 +3001,16 @@ export async function bootWoxOS() {
         });
       }
       if (rec) {
-        const clampedL = Math.max(0, Math.min(window.innerWidth - 140, sw.left ?? 20));
-        const clampedT = Math.max(0, Math.min(window.innerHeight - 120, sw.top ?? 20));
+        const vw = window.innerWidth;
+        const maxBottom = Math.max(300, (window.innerHeight - 34) - 82);
+        const clampedW = sw.width ? Math.max(380, Math.min(vw - 16, sw.width)) : parseFloat(rec.el.style.width) || 650;
+        const clampedH = sw.height ? Math.max(260, Math.min(maxBottom, sw.height)) : parseFloat(rec.el.style.height) || Math.min(1005, maxBottom);
+        const clampedL = Math.max(8, Math.min(Math.max(8, vw - clampedW - 8), sw.left ?? 20));
+        const clampedT = Math.max(0, Math.min(Math.max(0, maxBottom - clampedH), sw.top ?? 0));
         rec.el.style.left = `${clampedL}px`;
         rec.el.style.top = `${clampedT}px`;
-        if (sw.width) rec.el.style.width = `${Math.max(380, Math.min(window.innerWidth - 12, sw.width))}px`;
-        if (sw.height) rec.el.style.height = `${Math.max(260, Math.min(window.innerHeight - 60, sw.height))}px`;
+        rec.el.style.width = `${clampedW}px`;
+        rec.el.style.height = `${clampedH}px`;
         if (sw.maximized) {
           rec.maximized = true;
           rec.el.classList.add("maximized");
@@ -2370,6 +3116,18 @@ export async function bootWoxOS() {
             type: "button",
             onclick: () => {
               closeOsPopover();
+              toggleFileManagerWindow();
+            },
+          },
+          "📁 File Manager"
+        ),
+        el(
+          "button",
+          {
+            class: "os-pop-item",
+            type: "button",
+            onclick: () => {
+              closeOsPopover();
               openSettingsModal({ tab: "installer" });
             },
           },
@@ -2462,20 +3220,50 @@ export async function bootWoxOS() {
     }
   });
 
+  function warmPhotoCraftWasm() {
+    if (window.__woxPhotoCraftWasmModulePromise) return window.__woxPhotoCraftWasmModulePromise;
+    const wasmUrl = "/photocraft/app/photocraft-web-caa57f60c12c8283.wasm";
+    const jsUrl = "/photocraft/app/photocraft-web.js";
+    // Pre-fetch JS glue into browser cache
+    fetch(jsUrl, { priority: "low" }).catch(() => {});
+    // Compile the uncompressed WASM module in the background (streaming + V8 disk code cache)
+    const p = (async () => {
+      try {
+        const resp = fetch(wasmUrl, { priority: "low" });
+        if (typeof WebAssembly.compileStreaming === "function") {
+          return await WebAssembly.compileStreaming(resp);
+        }
+        const buf = await (await resp).arrayBuffer();
+        return await WebAssembly.compile(buf);
+      } catch (err) {
+        window.__woxPhotoCraftWasmModulePromise = null;
+        throw err;
+      }
+    })();
+    window.__woxPhotoCraftWasmModulePromise = p;
+    return p;
+  }
+
   // Mount Desktop
-  desktop.append(topbar, dockWrap, libWidget, gpuWidget, shellWidget, windowsLayer, dragShield, toastStack);
+  desktop.append(topbar, dockWrap, libWidget, taskWidget, gpuWidget, shellWidget, windowsLayer, dragShield, toastStack);
   document.body.replaceChildren(desktop);
   renderDock();
 
-  // Restore saved layout if present; otherwise open Cinema Studio Video (650x1005)
+  // Background-precompile PhotoCraft WASM when idle so opening PhotoCraft + PxC AI inside WoxOS is near-instant
+  const scheduleWarm = window.requestIdleCallback
+    ? (fn) => window.requestIdleCallback(fn, { timeout: 2500 })
+    : (fn) => setTimeout(fn, 1500);
+  scheduleWarm(() => { void warmPhotoCraftWasm().catch(() => {}); });
+
+  // Restore saved layout if present; otherwise open Cinema Studio Video (576x788)
   if (!restoreSavedLayout()) {
-    const initialW = Math.min(650, window.innerWidth - 16);
-    const initialH = Math.min(1005, window.innerHeight - 118);
+    const initialW = Math.min(576, window.innerWidth - 16);
+    const initialH = Math.min(788, Math.max(260, window.innerHeight - 34 - 82));
     openAppWindow("cinema-video", {
       width: initialW,
       height: initialH,
       left: Math.max(8, Math.floor((window.innerWidth - initialW) / 2)),
-      top: 12,
+      top: 0,
     });
   }
 }

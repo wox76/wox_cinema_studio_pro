@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e2235"/>
+      <stop offset="55%" stop-color="#141826"/>
+      <stop offset="100%" stop-color="#0d101b"/>
+    </linearGradient>
+    <linearGradient id="t1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fcd34d"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+    <linearGradient id="t2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+    <linearGradient id="t3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fb7185"/>
+      <stop offset="100%" stop-color="#db2777"/>
+    </linearGradient>
+    <linearGradient id="t4" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#0d9488"/>
+    </linearGradient>
+    <linearGradient id="t5" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c084fc"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
+      <stop offset="48%" stop-color="#ffffff" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect width="256" height="256" fill="url(#bg)"/>
+  <rect x="4" y="4" width="248" height="248" rx="48" fill="none" stroke="#ffffff" stroke-opacity="0.1" stroke-width="2"/>
+
+  <!-- 5-Tile Asymmetric Bento / Masonry Grid across 3 rows -->
+  <g filter="url(#shadow)">
+    <!-- Row 1-2 Left: Portrait rectangle (82x118) -->
+    <rect x="28" y="28" width="82" height="118" rx="18" fill="url(#t1)"/>
+    <rect x="28" y="28" width="82" height="118" rx="18" fill="url(#shine)"/>
+
+    <!-- Row 1 Right: Wide landscape rectangle (106x58) -->
+    <rect x="122" y="28" width="106" height="58" rx="16" fill="url(#t2)"/>
+    <rect x="122" y="28" width="106" height="58" rx="16" fill="url(#shine)"/>
+
+    <!-- Row 2 Center: Compact tile (50x48) -->
+    <rect x="122" y="98" width="50" height="48" rx="14" fill="url(#t3)"/>
+    <rect x="122" y="98" width="50" height="48" rx="14" fill="url(#shine)"/>
+
+    <!-- Row 2-3 Far Right: Slim tall rectangle (44x130) -->
+    <rect x="184" y="98" width="44" height="130" rx="15" fill="url(#t4)"/>
+    <rect x="184" y="98" width="44" height="130" rx="15" fill="url(#shine)"/>
+
+    <!-- Row 3 Bottom-Left: Extra-wide banner rectangle (144x70) -->
+    <rect x="28" y="158" width="144" height="70" rx="18" fill="url(#t5)"/>
+    <rect x="28" y="158" width="144" height="70" rx="18" fill="url(#shine)"/>
+  </g>
+</svg>

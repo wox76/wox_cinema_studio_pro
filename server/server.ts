@@ -20,7 +20,7 @@
 // WOX_MAX_UPLOAD_MB. WOX_OUT moves out/ (history, the run count), WOX_HOST the listening address.
 // web/examples/ holds one example per app, written by lab/publish.py; /api/apps carries it along.
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { createReadStream, existsSync, readFileSync, statSync, openSync, readSync, closeSync, readdirSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, openSync, readSync, closeSync, readdirSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { extname, join, normalize, basename, resolve } from "node:path";
@@ -68,6 +68,17 @@ import {
   cancelPhotoCraftAiJob,
   photoCraftAiFilePath,
 } from "./photocraft_ai.ts";
+import {
+  getInstagramStatus,
+  saveInstagramConfig,
+  installInstagrapi,
+  enhanceInstagramCaption,
+  generateInstagramImage,
+  publishToInstagram,
+  resolvePublicMediaToken,
+  getWebPublishProgress,
+  openInstagramChromeLogin,
+} from "./social_instagram.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -490,6 +501,12 @@ const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? "/", "http://local");
     const parts = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
+    // Temporary single-use public media endpoint for Meta Instagram Graph API servers (bypasses passcode cookie)
+    if ((req.method === "GET" || req.method === "HEAD")
+      && parts[0] === "api" && parts[1] === "social" && parts[2] === "instagram" && parts[3] === "public" && parts[4]) {
+      const entry = resolvePublicMediaToken(parts[4]);
+      return entry ? sendFile(req, res, entry.filePath, "no-store") : send(res, 404, { error: "media scaduto o non trovato" });
+    }
     if (guard.passcode) {
       const key = url.searchParams.get("key");
       const cookie = key !== null ? guard.login(key) : null;
@@ -914,6 +931,102 @@ const server = createServer(async (req, res) => {
           }
           const plan = await generatePlayCanvasScene(reqInput);
           return send(res, 200, plan);
+        }
+      }
+      if (area === "social" && id === "instagram") {
+        const pyBin = installer.detectPython();
+        const tunnelUrl = tunnel.getStatus().public_base_url || "";
+        if (req.method === "GET" && sub === "status") {
+          return send(res, 200, await getInstagramStatus(root, pyBin, tunnelUrl));
+        }
+        if (req.method === "GET" && sub === "web-status") {
+          return send(res, 200, getWebPublishProgress());
+        }
+        if (req.method === "POST" && sub === "web-login") {
+          return send(res, 200, await openInstagramChromeLogin(root));
+        }
+        if (req.method === "POST" && sub === "config") {
+          const body = await (await toRequest(req)).json().catch(() => null) as Record<string, any> | null;
+          if (!body) return send(res, 400, { error: "Payload JSON mancante." });
+          saveInstagramConfig(root, body);
+          return send(res, 200, await getInstagramStatus(root, pyBin, tunnelUrl));
+        }
+        if (req.method === "POST" && sub === "install-direct") {
+          const result = await installInstagrapi(pyBin);
+          const status = await getInstagramStatus(root, pyBin, tunnelUrl);
+          return send(res, result.ok ? 200 : 500, { ...result, status });
+        }
+        if (req.method === "POST" && sub === "enhance-caption") {
+          const body = await (await toRequest(req)).json().catch(() => null) as Record<string, any> | null;
+          if (!body) return send(res, 400, { error: "Payload JSON mancante." });
+          const enhanced = await enhanceInstagramCaption({
+            root,
+            description: String(body.description || ""),
+            imagePrompt: typeof body.imagePrompt === "string" ? body.imagePrompt : undefined,
+            mediaUrl: typeof body.mediaUrl === "string" ? body.mediaUrl : undefined,
+            mediaDataUrl: typeof body.mediaDataUrl === "string" ? body.mediaDataUrl : undefined,
+            mediaType: body.mediaType === "video" ? "video" : "image",
+            tone: typeof body.tone === "string" ? body.tone : "coinvolgente",
+            language: typeof body.language === "string" ? body.language : "italiano",
+            hashtagCount: typeof body.hashtagCount === "number" ? body.hashtagCount : 5,
+          });
+          return send(res, 200, enhanced);
+        }
+        if (req.method === "POST" && sub === "generate-image") {
+          const body = await (await toRequest(req)).json().catch(() => null) as Record<string, any> | null;
+          if (!body) return send(res, 400, { error: "Payload JSON mancante." });
+          const generated = await generateInstagramImage({
+            root,
+            prompt: String(body.prompt || ""),
+            aspect: typeof body.aspect === "string" ? body.aspect : "4:5",
+            model: body.model === "krea2" ? "krea2" : "qwen",
+          });
+          return send(res, 200, generated);
+        }
+        if (req.method === "POST" && sub === "upload") {
+          const reqObj = await toRequest(req);
+          const form = await reqObj.formData();
+          const file = form.get("file");
+          if (!file || typeof file === "string") return send(res, 400, { error: "File mancante." });
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          const ext = extname(file.name || "").toLowerCase() || (file.type?.startsWith("video/") ? ".mp4" : ".png");
+          const safeExt = /^\.[a-z0-9]{2,5}$/.test(ext) ? ext : ".bin";
+          const mediaDir = join(root, "out", "social_instagram", "media");
+          mkdirSync(mediaDir, { recursive: true });
+          const fname = `ig_up_${Date.now()}_${Math.random().toString(36).slice(2, 6)}${safeExt}`;
+          writeFileSync(join(mediaDir, fname), bytes);
+          const mediaType = file.type?.startsWith("video/") || /\.(mp4|mov|webm|m4v|mkv)$/i.test(safeExt) ? "video" : "image";
+          return send(res, 201, {
+            url: `/api/social/instagram/media/${encodeURIComponent(fname)}`,
+            fileName: fname,
+            originalName: file.name,
+            mediaType,
+          });
+        }
+        if (req.method === "POST" && sub === "publish") {
+          const body = await (await toRequest(req)).json().catch(() => null) as Record<string, any> | null;
+          if (!body) return send(res, 400, { error: "Payload JSON mancante." });
+          const result = await publishToInstagram({
+            root,
+            pythonBin: pyBin,
+            mediaUrl: typeof body.mediaUrl === "string" ? body.mediaUrl : undefined,
+            mediaDataUrl: typeof body.mediaDataUrl === "string" ? body.mediaDataUrl : undefined,
+            mediaType: body.mediaType === "video" ? "video" : body.mediaType === "image" ? "image" : undefined,
+            postType: body.postType === "reel" || body.postType === "story" ? body.postType : "feed",
+            caption: String(body.caption || ""),
+            hashtags: Array.isArray(body.hashtags) ? body.hashtags.map(String) : [],
+            method: body.method === "graph" || body.method === "direct" || body.method === "web" ? body.method : undefined,
+            verificationCode: typeof body.verificationCode === "string" ? body.verificationCode : undefined,
+            tunnelPublicUrl: tunnelUrl,
+          });
+          return send(res, 200, result);
+        }
+        if ((req.method === "GET" || req.method === "HEAD") && sub === "media" && arg) {
+          const safeName = basename(arg);
+          const fp = join(root, "out", "social_instagram", "media", safeName);
+          return existsSync(fp) && statSync(fp).isFile()
+            ? sendFile(req, res, fp, "public, max-age=3600")
+            : send(res, 404, { error: "media non trovato" });
         }
       }
       if (area === "photocraft" && id === "ai") {

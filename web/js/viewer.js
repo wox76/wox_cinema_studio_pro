@@ -181,7 +181,7 @@ export function openViewer(items, startKey) {
           exportFrameBtn
         );
 
-        mediaEl = el("div", { class: "stage-video-box" }, v, vcrBox);
+        mediaEl = el("div", { class: "stage-video-box" }, vcrBox, v);
       }
     } else {
       currentVideoEl = null;

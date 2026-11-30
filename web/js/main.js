@@ -12,6 +12,7 @@ import { kineticView } from "./kinetic.js";
 import { layersView } from "./layers_editor.js";
 import { gameStudioView } from "./game_studio.js";
 import { woxCodeView } from "./wox_code.js";
+import { socialInstagramView } from "./social_instagram.js";
 import { workspaceView, recreate, useIn, sendToEdit, quickHandoffBar, sendItemToApp } from "./workspace.js";
 import { hooks, feed } from "./feed.js";
 import { openViewer } from "./viewer.js";
@@ -74,6 +75,7 @@ function route() {
   if (hash.startsWith("#/layers")) return layersView();
   if (hash.startsWith("#/game")) return gameStudioView();
   if (hash.startsWith("#/code")) return woxCodeView();
+  if (hash.startsWith("#/social-instagram")) return socialInstagramView();
   if (hash.startsWith("#/apps") || hash.startsWith("#apps")) return appsView();
   if (hash.startsWith("#/library")) return libraryView();
   if (hash.startsWith("#/vram")) return vramView(gpuState.data?.device ? gpuState.data : null);
@@ -191,6 +193,10 @@ async function boot() {
 
     osBus.on((msg) => {
       if (msg.type === "wox:inject-media" && msg.item) {
+        if (typeof current?.onInjectMedia === "function") {
+          current.onInjectMedia(msg.item);
+          return;
+        }
         const targetId = current?.app?.id;
         if (targetId) {
           sendItemToApp(msg.item, targetId, msg.slotId || undefined);

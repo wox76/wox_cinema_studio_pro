@@ -36,10 +36,11 @@ const SPECIAL_APPS = [
   { id: "trellis-3d", name: "3D Studio (TRELLIS)", route: "#/app/trellis-3d", category: "3d", glyph: "🧊", grad: "linear-gradient(135deg, #0ea5e9 0%, #10b981 100%)", pinned: true },
   { id: "video-editor", name: "Video Studio Editor", route: "/editor/index.html", external: true, category: "studio", glyph: "🎞️", thumb: "/editor/icon-192.png", grad: "linear-gradient(135deg, #8b5cf6 0%, #ec4899 100%)", pinned: true, createdAt: Date.parse("2026-11-10T18:17:00+01:00") },
   { id: "photocraft", name: "PhotoCraft", route: "/photocraft/", external: true, category: "studio", glyph: "🎨", thumb: "/icons/photocraft.png", grad: "linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)", summary: "Sistema di fotoritocco professionale a livelli, maschere, curve e PSD nativo (Rust/WebAssembly)", pinned: true, createdAt: Date.parse("2026-11-28T12:25:00+01:00") },
+  { id: "social-instagram", name: "Social - Instagram", route: "#/social-instagram", category: "studio", glyph: "📸", grad: "linear-gradient(135deg, #f58529 0%, #dd2a7b 50%, #8134af 100%)", summary: "Genera o scegli foto/video, migliora descrizione & hashtag con AI Vision e pubblica su Instagram", pinned: true, createdAt: Date.parse("2026-11-28T21:55:00+01:00") },
   { id: "game-studio", name: "Game Studio", route: "#/game", category: "studio", glyph: "🎮", thumb: "/icons/game-studio.png", grad: "linear-gradient(135deg, #22c55e 0%, #0ea5e9 100%)", pinned: true, createdAt: Date.parse("2026-11-22T18:25:00+01:00") },
   { id: "wonderfull", name: "Wonderfull", route: "#/app/wonderfull", category: "image", glyph: "✨", grad: "linear-gradient(135deg, #ec4899 0%, #a855f7 100%)", pinned: true },
   { id: "wox-code", name: "Wox Code", route: "#/code", category: "studio", glyph: "💻", thumb: "/icons/wox-code.png", grad: "linear-gradient(135deg, #334155 0%, #0f172a 100%)", pinned: true, createdAt: Date.parse("2026-11-22T18:25:00+01:00") },
-  { id: "library", name: "Library & History", route: "#/library", category: "system", glyph: "🗂️", grad: "linear-gradient(135deg, #f59e0b 0%, #eab308 100%)", pinned: true, createdAt: Date.parse("2026-11-05T20:17:00+01:00") },
+  { id: "library", name: "Library & History", route: "#/library", category: "system", glyph: "🗂️", thumb: "/icons/library.svg", grad: "linear-gradient(135deg, #1e2235 0%, #0d101b 100%)", pinned: true, createdAt: Date.parse("2026-11-05T20:17:00+01:00") },
   { id: "marketing", name: "Marketing Studio", route: "#/marketing", category: "studio", glyph: "📢", grad: "linear-gradient(135deg, #fb7185 0%, #f97316 100%)", pinned: false, createdAt: Date.parse("2026-11-22T18:25:00+01:00") },
   { id: "kinetic", name: "Kinetic Typography", route: "#/kinetic", category: "studio", glyph: "🔤", grad: "linear-gradient(135deg, #38bdf8 0%, #818cf8 100%)", pinned: false, createdAt: Date.parse("2026-11-22T18:25:00+01:00") },
   { id: "layers", name: "Layers Editor", route: "#/layers", category: "studio", glyph: "📑", grad: "linear-gradient(135deg, #2dd4bf 0%, #3b82f6 100%)", pinned: false, createdAt: Date.parse("2026-11-22T18:25:00+01:00") },
@@ -332,7 +333,7 @@ export async function bootWoxOS() {
       if (Array.isArray(saved) && saved.length) {
         const valid = saved.filter((id) => appLookup.has(id));
         if (valid.length) {
-          // Ensure newly integrated PhotoCraft appears in existing customized docks once
+          // Ensure newly integrated PhotoCraft & Social - Instagram appear in existing customized docks once
           const migKey = "wox.os.dock.migrated.photocraft";
           if (!localStorage.getItem(migKey)) {
             localStorage.setItem(migKey, "1");
@@ -340,6 +341,16 @@ export async function bootWoxOS() {
               const veIdx = valid.indexOf("video-editor");
               if (veIdx >= 0) valid.splice(veIdx + 1, 0, "photocraft");
               else valid.push("photocraft");
+              localStorage.setItem(DOCK_STORAGE_KEY, JSON.stringify(valid));
+            }
+          }
+          const migIgKey = "wox.os.dock.migrated.instagram";
+          if (!localStorage.getItem(migIgKey)) {
+            localStorage.setItem(migIgKey, "1");
+            if (!valid.includes("social-instagram") && appLookup.has("social-instagram")) {
+              const pcIdx = valid.indexOf("photocraft");
+              if (pcIdx >= 0) valid.splice(pcIdx + 1, 0, "social-instagram");
+              else valid.push("social-instagram");
               localStorage.setItem(DOCK_STORAGE_KEY, JSON.stringify(valid));
             }
           }
@@ -869,10 +880,12 @@ export async function bootWoxOS() {
     });
 
     const defaultW = info.id === "photocraft" ? Math.max(1220, window.innerWidth - 28)
+      : info.id === "social-instagram" ? Math.min(1160, Math.max(900, window.innerWidth - 48))
       : info.id === "cinema-video" ? 576
       : info.id === "library" ? 1040
       : 650;
     const defaultH = info.id === "photocraft" ? Math.max(760, window.innerHeight - 108)
+      : info.id === "social-instagram" ? Math.min(820, Math.max(640, window.innerHeight - 110))
       : info.id === "cinema-video" ? 788 : 1005;
     const defaultLeft = info.id === "photocraft" ? 14 : opts.left;
     const defaultTop = info.id === "photocraft" ? 38 : opts.top;

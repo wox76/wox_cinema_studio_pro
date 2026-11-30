@@ -23,6 +23,7 @@
 
 - **🎬 AI Video & Cinema** — MiniMax H3 with **Turbo LoRA 8-Step v1.2** + **INT8 Attention** (`~3× faster`), First/Last Frame control, infinite `@ref1, @ref2...` multi-reference tags, phoneme Lip-Sync (`Speak`, `Speak Audio`, `Speak Video Audio`), Orbit 360, and Reshoot.
 - **🎨 PhotoCraft + PxC AI Studio (Integrated)** — Native Rust/WebAssembly layer-based photo editor (PSD, masks, curves) paired side-by-side with **PxC AI Studio** inside a single WoxOS window, powered by **Qwen Image 2.1**, **Krea 2 Turbo**, and **BiRefNet** (`Fill`, `Remove`, `Edit`, `Expand`, `Upscale HD`, `No-BG`, `Text→Img`).
+- **📸 Social - Instagram AI Studio** — Create images locally (`Qwen Image 2.1 Turbo` / `Krea 2 Turbo`) or pick photos/videos from your WoxOS Library, let **Qwen3-VL Vision** inspect your photo to rewrite captions & generate 5 targeted hashtags, preview live on an Instagram smartphone mockup, and publish via **Automated Chrome CDP**, **Official Meta Graph API v21.0**, or **Direct Login (`instagrapi`)**.
 - **🖼️ Pro Images & Retouching** — Cinema Studio Image (Krea 2 Turbo), Qwen-Image-Edit, SeedVR2 2K/4K Upscale, Multiangle 3D Camera, Wonderfull Beauty (including Wi-Fi / 4G mobile mode), Inpaint, ReActor Face Swap, and RGBA Layers.
 - **🧊 3D Objects & Game Studio** — TRELLIS 3D, Pixal3D PBR Studio, Hunyuan3D 2.1, ActionForge 3D Rigging, **WOX Engine WebGL2 (Game Studio)**, and PlayCanvas 3D.
 - **🎵 Audio & Music** — MiniMax Music 3 (sung tracks with lyrics), Stable Audio 3 SFX, and audio-driven lip-sync.
@@ -57,6 +58,18 @@ Professional photo editing and local Generative AI unified in **one single WoxOS
 - **Seamless Iterative AI Editing:** every `Fill`, `Remove`, or `Edit` automatically promotes the new result as the active document (`v1 → v2 → v3...`) so you can immediately change selection and stack multiple AI edits in sequence — with full **`↩ Undo / ↪ Redo`** (restoring the previous mask for quick retries), **`👁 Before/After`** compare, and 1-click **`💾 Save to Library`**.
 - **Direct WoxOS Library Integration:** open any generated image from your WoxOS Library straight from PhotoCraft's home screen (*"Apri la tua Libreria WoxOS."*) or the sidebar drawer, and send any edited image between PhotoCraft, Library, File Manager, Task Manager, and Video Studio Editor.
 
+![PhotoCraft + PxC AI Studio — Native Rust/WebAssembly Photo Editor paired with local Qwen 2.1 & Selection Studio](docs/media/woxos/12_photocraft_pxc_ai.jpg)
+
+### 📸 Social - Instagram AI Studio
+
+Create, enhance, preview, and publish Instagram Feed Posts, Reels, and Stories directly from WoxOS:
+
+- **AI Image Generation + Library & PC Media:** describe the visual you want (generated locally in 8 steps in native `4:5`, `1:1`, `9:16`, or `16:9` aspect ratios), pick any photo/video from your **WoxOS Library**, or upload/drag-drop from disk.
+- **Local Vision AI Caption & Hashtags (`Qwen3-VL`):** write a short rough description, pick tone & language (`Italiano`, `English`, `Bilingue IT+EN`), and let local **Qwen3-VL Vision** actually inspect your photo to craft an engaging Instagram caption and up to **5 targeted hashtags** (matching Instagram's current 5-hashtag cap).
+- **Live Smartphone Preview & 3 Publishing Modes:** real-time Instagram phone mockup plus publishing via **🌐 Automated Chrome CDP** (reuses your local Chrome profile, fills media + caption/hashtags with guaranteed `media/configure` payload injection, and shares in 1 click), **🏛️ Official Meta Instagram Graph API v21.0** (auto-detects active WoxOS Cloudflare Tunnel), or **🔑 Direct Login (`instagrapi`)**.
+
+![Social - Instagram AI Studio — Local AI Image Generation, Qwen3-VL Vision Captions & Hashtags, Live Preview & Publishing](docs/media/woxos/13_social_instagram.jpg)
+
 ### Desktop Customization & Wallpapers from Your Library
 
 **Right-click anywhere on the desktop background** to open **Desktop Options**:
@@ -74,7 +87,7 @@ Edit generated videos directly inside WoxOS with a full multi-track timeline: tr
 
 ### Gallery Viewer, Clean Library, Quick Flow & Standalone Carousel App
 
-**Library & History** opens straight onto **`My generations`** (streamlined layout with zero header clutter) in Gallery grid mode — or directly into the full split-screen Viewer when clicking a thumbnail in the Desktop Library Widget — with frame-by-frame controls (`-1 Frame` / `+1 Frame` / `Export Frame`), `Recreate`, `Compare`, `Download`, and **`⚡ Quick Flow`** 1-click handoff to other apps (including **PhotoCraft** and **Video Studio Editor**). The standalone **`🎠 Carosello`** app floats anywhere on the desktop to browse your latest outputs.
+**Library & History** (with its new multi-row bento gallery Dock icon) opens straight onto **`My generations`** (streamlined layout with zero header clutter) in Gallery grid mode — or directly into the full split-screen Viewer when clicking a thumbnail in the Desktop Library Widget — with compact playback & frame-by-frame controls positioned cleanly **above the video** (`-1 Frame` / `+1 Frame` / `Export Frame`), `Recreate`, `Compare`, `Download`, and **`⚡ Quick Flow`** 1-click handoff to other apps (including **PhotoCraft**, **Social - Instagram**, and **Video Studio Editor**). The standalone **`🎠 Carosello`** app floats anywhere on the desktop to browse your latest outputs.
 
 ![Gallery Viewer with Quick Flow handoff and floating Carosello app](docs/media/woxos/07_gallery_viewer_flusso_rapido.jpg)
 
@@ -160,6 +173,7 @@ Click **`⚙️ Auto Install`** in the top bar (or **WoxOS → ⚙️ Auto Insta
 
 - **🎬 Video AI & Cinema** — MiniMax H3 con **Turbo LoRA 8-Step v1.2** + **INT8 Attention** (`~3× più veloce`), First/Last Frame, riferimenti infiniti `@ref1, @ref2...`, Lip-Sync parlato/cantato (`Speak`, `Speak Audio`, `Speak Video Audio`), Orbit 360 e Reshoot.
 - **🎨 PhotoCraft + PxC AI Studio (Integrato)** — Editor fotoritocco nativo Rust/WebAssembly a livelli, maschere, curve e PSD affiancato a **PxC AI Studio** dentro una singola finestra WoxOS con **Qwen Image 2.1**, **Krea 2 Turbo** e **BiRefNet** (`Fill`, `Remove`, `Edit`, `Expand`, `Upscale HD`, `No-BG`, `Text→Img`), **Selection Studio** completo (`Draw Selection`, `Bacchetta Magica`, `Lazo`, `Poligono`, `Rettangolo`, `Ellisse`, `Gomma`, `±6px`, `Inverti`, sfumatura interna con **0 pixel alterati fuori selezione**), modifiche iterative con cronologia `↩/↪` e apertura diretta dalla **Libreria WoxOS**.
+- **📸 Social - Instagram AI Studio** — Genera immagini AI nei formati Instagram (`4:5`, `1:1`, `9:16`, `16:9`) o scegli foto/video dalla Libreria WoxOS, migliora la descrizione e genera **5 hashtag mirati** con **Qwen3-VL Vision** (che analizza davvero la foto), visualizza l'anteprima smartphone live e pubblica su Instagram tramite **🌐 Chrome Automatico (CDP)**, **🏛️ Meta Graph API Ufficiale** o **🔑 Accesso Diretto (`instagrapi`)**.
 - **🖼️ Immagini & Ritocco Pro** — Cinema Studio Image (Krea 2 Turbo), Qwen-Image-Edit, Upscale SeedVR2 2K/4K, Multiangle 3D Camera, Wonderfull Beauty (anche da smartphone Wi-Fi / 4G), Inpaint, ReActor Face Swap e Layer RGBA.
 - **🧊 Oggetti 3D & Game Studio** — TRELLIS 3D, Pixal3D PBR Studio, Hunyuan3D 2.1, ActionForge 3D Rigging, **WOX Engine WebGL2 (Game Studio)** e PlayCanvas 3D.
 - **🎵 Audio & Musica** — MiniMax Music 3 (brani cantati con testo), Stable Audio 3, e sincronizzazione labiale audio/video.
@@ -169,7 +183,7 @@ Click **`⚙️ Auto Install`** in the top bar (or **WoxOS → ⚙️ Auto Insta
 
 - **Finestre Comunicanti (`WoxOSBus`):** ogni app si apre nella propria finestra indipendente (spostabile, ridimensionabile sugli 8 lati, riducibile a icona nel Dock, tutto schermo, `◫ Tile` e `❐ Cascade`). Invia video/immagini con 1 clic da una finestra all'altra (es. da Cinema Studio, File Manager, Task Manager o Libreria direttamente in **PhotoCraft** o **Video Studio Editor**) con aggiornamento live automatico.
 - **Menu Applicazioni stile macOS Finder & Drag-to-Dock:** si apre subito sulla categoria **`New`** (prima in elenco) con 185+ app divise per categoria, anteprime reali, ricerca live, vista griglia/lista e **trascinamento diretto nel Dock Start in basso**.
-- **Libreria Pulita & Carosello:** la Libreria parte direttamente da **`Le mie creazioni`** senza intestazioni superflue, con filtri app, Viewer con `⚡ Flusso Rapido` e app standalone **`🎠 Carosello`**.
+- **Libreria Pulita, Nuova Icona Bento & Carosello:** la Libreria (con la nuova icona galleria multi-riga nel Dock) parte direttamente da **`Le mie creazioni`**, con controlli video posizionati in alto prima del player, Viewer con `⚡ Flusso Rapido` e app standalone **`🎠 Carosello`**.
 - **Salvataggio Completo del Layout (`WoxOS → 💾 Salva Layout`):** salva finestre aperte, posizioni, dimensioni, app nel Dock, tutti i 4 widget e wallpaper, ripristinando tutto automaticamente al prossimo avvio.
 - **Opzioni Desktop (Tasto destro sullo sfondo):** 4 wallpaper integrati, scelta diretta di qualsiasi **immagine dalla tua Libreria** come sfondo desktop, upload dal PC e toggle rapidi di tutti i widget.
 - **4 Widget Desktop Sempre Attivi (Trascinabili, Ridimensionabili & Ingrandibili con `⤢`):**
@@ -192,5 +206,22 @@ Click **`⚙️ Auto Install`** in the top bar (or **WoxOS → ⚙️ Auto Insta
 
 ---
 
-## License & Credits
-**Wox Cinema Studio PRO / WoxOS** integrates open-weight workflows, editors, and models for ComfyUI ([PhotoCraft](https://github.com/storytold/photocraft), [PxC](https://github.com/phil-haderer/pxc), Qwen Image 2.1, BiRefNet, MiniMax H3, LightX2V MiniMax-H3 Turbo, Krea 2, Qwen-Image-Edit, TRELLIS 3D, SeedVR2, MiniMax Music 3, Video Studio Timeline Editor). Respective model weights, editors, and custom nodes remain subject to their original authors' licenses.
+## License & Credits · Crediti e Software Esterni
+
+**Wox Cinema Studio PRO / WoxOS** integrates and orchestrates outstanding open-source / external creative software, workflows, and open-weight AI models. Full credit and gratitude go to their respective authors and communities:
+
+### External Creative Editors & Engines / Software Esterni Integrati
+
+| Software / Project | Category / Categoria | Role in WoxOS / Utilizzo in WoxOS |
+| :--- | :--- | :--- |
+| **[PhotoCraft](https://github.com/storytold/photocraft)** *(by storytold)* | Image Manipulation / Manipolazione Immagini | Native Rust/WebAssembly professional layer-based photo editor (PSD, masks, curves, adjustments) embedded inside WoxOS |
+| **[PxC](https://github.com/phil-haderer/pxc)** *(by phil-haderer)* | Generative Image Editing | ComfyUI Generative Fill, Remove, Edit, Expand & Selection workflow architecture integrated alongside PhotoCraft |
+| **[Puter Video Studio](https://vs.puter.com/)** *([Puter](https://github.com/HeyPuter/puter))* | Video Editing / Montaggio Video | Multi-track timeline video editor (trim, split, transitions, effects, filters, text, captions, audio & MP4 export) adapted for local WoxOS usage |
+| **[PlayCanvas Engine](https://github.com/playcanvas/engine)** | 3D Scene & WebGL Editor | Interactive 3D web engine & viewer integrated into WoxOS 3D / Game Studio |
+| **[ComfyUI](https://github.com/comfyanonymous/ComfyUI)** | Local AI Inference Engine | Core local node-based backend powering all video, image, 3D, vision, and audio workflows |
+| **[instagrapi](https://github.com/subzeroid/instagrapi)** | Social Publishing | Optional local Python engine for direct Instagram posting in *Social - Instagram* |
+
+### AI Models & Custom Nodes / Modelli AI e Custom Nodes
+MiniMax H3, LightX2V MiniMax-H3 Turbo, Qwen Image 2.1, Qwen3-VL, Krea 2, BiRefNet, Qwen-Image-Edit, TRELLIS 3D, Hunyuan3D 2.1, SeedVR2, ReActor Face Swap, MiniMax Music 3, Stable Audio, VideoHelperSuite, KJNodes, LatentSyncWrapper.
+
+*All integrated external editors, custom nodes, and open-weight model checkpoints remain subject to their respective original authors' licenses.*
